@@ -5,8 +5,8 @@
 | Feature set | v3 — PoC: IC progress and PoC validation |
 | TSD version | TSD-EO-DISPOSITION-POC v1.0 |
 | Source PRD(s) | PRD-001 A.2 (progress view), A.6, A.7, A.8 Progress |
-| Status | Draft |
-| Approved by / date | |
+| Status | Approved |
+| Approved by / date | Sumit/08-12-2026 |
 | Depends on sets | v2 merged |
 | Context library version | 2026.12.02-1 |
 
