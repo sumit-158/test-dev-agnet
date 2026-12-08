@@ -21,9 +21,9 @@
 |---|---|
 | Document | TSD-EO-DISPOSITION-POC |
 | Version | 1.0 |
-| Status | Draft |
+| Status | Approved |
 | Source PRD(s) | PRD-001 v3.1 (outline v1.0 + Addendum A, Gate 2 PoC scope, 2026-12-02) |
-| Approved by / date | |
+| Approved by / date | Sumit/08-12-2026 |
 | Planner model | Sonnet 5.5 (databricks-claude-sonnet-5-5) |
 | Context library version | 2026.12.02-1 |
 | Feature sets | v1 … v3 (see §14) |
