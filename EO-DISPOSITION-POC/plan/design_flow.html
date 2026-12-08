@@ -1,0 +1,1386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Risk inventory disposition: evidence prepared, engineers decide · design flow</title>
+<!-- ASM solution design flow. Fixed template of skill asm_presentation: build_design_flow.py inserts the
+     data below; never edit this page by hand. Self-contained, offline, no external references. -->
+<style>
+:root{
+  color-scheme: light;
+  --ink:#F6F1EB; --panel:#FFFFFF; --panel2:#F3EDE6; --line:#E4DACF; --line2:#D3C7BA;
+  --fg:#1A1F36; --mute:#5B6478; --dim:#8A8F9E; --text2:#33394F;
+  --tile:#FAF7F3; --grid:#DCD1C5; --edge:#B7AEA4; --arrow:#8F877E; --scrim:#1A1F3655; --shadow:#1A1F362E; --on-accent:#FFFFFF;
+  --brand:#156082; --brand2:#5E4766;
+  --k-source:#B47A0A; --k-process:#0B8DB0; --k-ai:#12A06A; --k-store:#D9622B; --k-app:#A02B93; --k-people:#D63E86; --k-external:#5B6478;
+  --display:"Segoe UI Variable Display","Segoe UI",Inter,system-ui,-apple-system,sans-serif;
+  --body:"Segoe UI",Inter,system-ui,-apple-system,sans-serif;
+  --mono:"Cascadia Mono",Consolas,"SFMono-Regular",Menlo,monospace;
+  --r:14px;
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --ink:#0E1420; --panel:#161E2C; --panel2:#1C2638; --line:#26324A; --line2:#33415C;
+  --fg:#E8ECF3; --mute:#A3AEC2; --dim:#6C7891; --text2:#C9D1DE;
+  --tile:#1A2335; --grid:#2A3650; --edge:#4A5A78; --arrow:#6A7A98; --scrim:#00000088; --shadow:#000000; --on-accent:#0E1420;
+  --brand:#5FB3D6; --brand2:#C7A7D0;
+  --k-source:#F2B84B; --k-process:#4FC3DC; --k-ai:#6FE0A8; --k-store:#FF8A5C; --k-app:#E27BD6; --k-people:#F48FB8; --k-external:#A3AEC2;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--ink);color:var(--fg);font:15px/1.55 var(--body);-webkit-font-smoothing:antialiased}
+code,.mono{font-family:var(--mono);font-size:.86em}
+code{background:var(--panel2);border:1px solid var(--line);padding:0 .35em;border-radius:4px;color:var(--text2)}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+[hidden]{display:none!important}
+
+/* header */
+header.hero{padding-block:22px 4px}
+.brandrow{display:flex;align-items:center;gap:12px;color:var(--brand2)}
+.brandrow svg{height:22px;width:auto;display:block}
+.brandrow .meta{font:500 12px var(--mono);color:var(--mute)}
+.hero-row{display:flex;flex-wrap:wrap;gap:14px 32px;align-items:flex-end;justify-content:space-between;margin-top:14px}
+.hero h1{font-size:clamp(28px,3.8vw,44px);font-weight:700;line-height:1.08}
+.hero .lede{color:var(--text2);font-size:16px;margin:8px 0 0;max-width:68ch}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chip{font:500 12px var(--mono);border:1px solid var(--line2);border-radius:999px;padding:2px 10px;color:var(--mute);background:var(--panel)}
+.chip.draft{color:#9A3B12;border-color:#E3B9A3;background:#FBEFE8}
+:root[data-theme="dark"] .chip.draft{color:#FFB38F;border-color:#7A4A33;background:#2A1C16}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:10px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:transparent;padding:8px 14px;cursor:pointer;font-size:14px;color:var(--mute)}
+.seg button[aria-pressed="true"]{background:var(--brand);color:var(--on-accent);font-weight:600}
+.viewnote{font-size:12.5px;color:var(--mute);margin-top:6px;text-align:right}
+
+/* toolbar + canvas */
+.stage{position:relative;border-bottom:1px solid var(--line)}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-block:14px 12px}
+.tb-btn{display:inline-flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--line2);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:13.5px}
+.tb-btn:hover{background:var(--panel2)}
+.tb-btn.primary{background:var(--brand);color:var(--on-accent);border-color:var(--brand);font-weight:600}
+.tb-sep{flex:1}
+.phasebar{display:inline-flex;gap:4px;align-items:center;font-size:12.5px;color:var(--mute)}
+.phasebar button{border:1px solid var(--line2);background:var(--panel);border-radius:999px;padding:4px 10px;cursor:pointer;font-size:12.5px;color:var(--mute)}
+.phasebar button[aria-pressed="true"]{background:var(--fg);color:var(--ink);border-color:var(--fg)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--mute);padding-bottom:10px}
+.legend b{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
+.viewport{position:relative;height:clamp(520px,74vh,820px);overflow:hidden;cursor:grab;touch-action:none;
+  background-color:var(--ink);background-image:radial-gradient(circle at 1px 1px,var(--grid) 1px,transparent 1.4px);background-size:22px 22px;border-top:1px solid var(--line)}
+.viewport.panning{cursor:grabbing}
+.world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.world.glide{transition:transform .9s cubic-bezier(.2,.7,.2,1)}
+svg.edges{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.edge{fill:none;stroke:var(--edge);stroke-width:2.2}
+.edge.loop{stroke:color-mix(in srgb,var(--k-people) 55%,var(--edge));stroke-dasharray:7 7;animation:dash 1.6s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-28}}
+.elabel{font:500 13px var(--mono);fill:var(--mute);paint-order:stroke;stroke:var(--ink);stroke-width:6px;stroke-linejoin:round}
+.dot{filter:drop-shadow(0 0 4px currentColor)}
+
+.zone{position:absolute;border:1px solid var(--line);border-radius:22px;pointer-events:none;background:color-mix(in srgb,var(--panel) 35%,transparent)}
+.zone > span{position:absolute;top:-15px;left:16px;background:var(--ink);padding:3px 11px;border:1px solid var(--line2);border-radius:999px;
+  font:600 13px var(--body);color:var(--text2);display:inline-flex;gap:8px;align-items:center;white-space:nowrap}
+.zone > span i{font:600 12px var(--mono);font-style:normal;color:var(--brand)}
+
+.node{position:absolute;width:236px;background:var(--panel);border:1px solid var(--line2);border-radius:var(--r);padding:13px 14px;cursor:pointer;user-select:none;
+  display:flex;flex-direction:column;align-items:flex-start;gap:8px;box-shadow:0 12px 30px -18px var(--shadow);transition:border-color .2s,opacity .35s,box-shadow .25s,transform .2s}
+.node:hover{border-color:var(--cc);box-shadow:0 0 0 1px var(--cc),0 14px 40px -16px color-mix(in srgb,var(--cc) 45%,transparent);transform:translateY(-2px)}
+.node.dragging{cursor:grabbing;transform:scale(1.03);z-index:5}
+.node .top{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px}
+.ico{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;color:var(--cc);flex:none;
+  background:color-mix(in srgb,var(--cc) 14%,var(--panel));border:1px solid color-mix(in srgb,var(--cc) 35%,transparent)}
+.ico svg{width:23px;height:23px}
+.kindtag{font:500 11px var(--mono);color:var(--cc);text-align:right;line-height:1.3;white-space:nowrap}
+.node h3{font-size:16.5px;font-weight:700;line-height:1.2}
+.node .s{font-size:13px;color:var(--mute);line-height:1.32;margin-top:-4px}
+.node .refs{display:flex;flex-wrap:wrap;gap:4px}
+.node .refs span{font:500 11px var(--mono);border:1px solid var(--line2);border-radius:5px;padding:0 5px;color:var(--text2);background:var(--tile)}
+.node.k-people{border-style:dashed}
+.k-source{--cc:var(--k-source)} .k-process{--cc:var(--k-process)} .k-ai{--cc:var(--k-ai)} .k-store{--cc:var(--k-store)}
+.k-app{--cc:var(--k-app)} .k-people{--cc:var(--k-people)} .k-external{--cc:var(--k-external)}
+.node .later{display:none;font:500 11px var(--mono);color:var(--mute);border:1px dashed var(--line2);border-radius:6px;padding:0 6px}
+.node.is-later{opacity:.28;border-style:dashed}
+.node.is-later .later{display:inline-block}
+.dimmed .node:not(.lit){opacity:.14}
+.dimmed .edge:not(.lit),.dimmed .elabel:not(.lit){opacity:.1}
+.dimmed .dotg:not(.lit){opacity:0}
+.dimmed .zone{opacity:.35}
+.node.lit{opacity:1;border-color:var(--cc);box-shadow:0 0 0 1px var(--cc),0 0 46px -8px color-mix(in srgb,var(--cc) 65%,transparent)}
+.edge.lit{stroke:var(--fg);opacity:.85}
+
+.zoomctl{position:absolute;right:14px;bottom:14px;display:flex;flex-direction:column;gap:6px;z-index:6}
+.zoomctl button{width:36px;height:36px;border-radius:8px;background:var(--panel);border:1px solid var(--line2);cursor:pointer;font-size:18px;line-height:1}
+.hint{position:absolute;left:14px;bottom:14px;font:400 12px var(--mono);color:var(--dim);z-index:6;pointer-events:none}
+.caption{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);width:min(660px,calc(100% - 100px));z-index:7;
+  background:color-mix(in srgb,var(--panel) 95%,transparent);backdrop-filter:blur(6px);border:1px solid var(--line2);border-radius:14px;padding:14px 16px 12px;box-shadow:0 20px 50px -20px var(--shadow)}
+.caption .stepno{font:500 12px var(--mono);color:var(--brand)}
+.caption h3{font-size:20px;margin:2px 0 3px}
+.caption p{margin:0;color:var(--text2);font-size:14.5px}
+.caption .tech{margin-top:6px;font:12.5px/1.45 var(--mono);color:var(--mute)}
+.caption .ctl{display:flex;gap:6px;margin-top:10px;align-items:center}
+.caption .ctl button{background:var(--panel2);border:1px solid var(--line2);border-radius:7px;padding:5px 11px;cursor:pointer;font-size:13px}
+.caption .bar{flex:1;height:3px;background:var(--line);border-radius:3px;overflow:hidden}
+.caption .bar i{display:block;height:100%;background:var(--brand);width:0;transition:width .4s}
+
+/* drawer */
+.scrim{position:fixed;inset:0;background:var(--scrim);z-index:40;opacity:0;pointer-events:none;transition:opacity .25s}
+.scrim.on{opacity:1;pointer-events:auto}
+aside.drawer{position:fixed;top:0;right:0;height:100%;width:min(560px,100vw);background:var(--panel);border-left:1px solid var(--line2);z-index:41;
+  transform:translateX(102%);transition:transform .32s cubic-bezier(.2,.7,.2,1);display:flex;flex-direction:column}
+aside.drawer.on{transform:none}
+.dr-head{padding:20px 22px 14px;border-bottom:1px solid var(--line);display:flex;gap:14px;align-items:flex-start;position:relative}
+.dr-head .chip2{font:500 12px var(--mono);color:var(--cc)}
+.dr-head h2{font-size:25px;margin:2px 0 4px;line-height:1.12;padding-right:40px}
+.dr-head .sub{color:var(--mute);font-size:14px}
+.dr-close{position:absolute;right:14px;top:14px;width:34px;height:34px;border-radius:8px;border:1px solid var(--line2);background:var(--panel2);cursor:pointer;font-size:18px}
+.dr-nav{display:flex;gap:6px;padding:10px 22px;border-bottom:1px solid var(--line)}
+.dr-nav button{font-size:12.5px;background:var(--panel2);border:1px solid var(--line2);border-radius:6px;padding:3px 9px;cursor:pointer;color:var(--mute)}
+.dr-body{overflow-y:auto;padding:6px 22px 40px;flex:1;min-height:0}
+.dr-body h4{font:600 12.5px var(--mono);color:var(--cc);margin:20px 0 6px;text-transform:uppercase;letter-spacing:.04em}
+.dr-body p{margin:0 0 10px;color:var(--text2)}
+.dr-body ul{margin:0 0 10px;padding-left:18px;color:var(--text2)}
+.dr-body li{margin:3px 0}
+.dr-body details{border:1px solid var(--line2);border-radius:10px;padding:2px 14px 6px;margin-top:18px;background:var(--tile)}
+.dr-body summary{cursor:pointer;font:600 13px var(--mono);color:var(--cc);padding:8px 0}
+.pillrow{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.pillrow span{font:400 12px var(--mono);border:1px solid var(--line2);border-radius:999px;padding:2px 9px;color:var(--text2);background:var(--panel)}
+.links button{border:0;background:none;padding:0;color:var(--brand);cursor:pointer;text-decoration:underline;font-size:14px}
+
+/* sections below */
+section.block{padding-block:46px 6px}
+section.block h2{font-size:clamp(24px,3vw,32px);font-weight:700}
+section.block .intro{color:var(--mute);max-width:70ch;margin:6px 0 20px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.grid4{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+@media (max-width:900px){.grid3{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;min-width:0}
+.box h3{font-size:16px;margin-bottom:6px;color:var(--brand)}
+.box p{margin:0;color:var(--text2)}
+.kpi .v{font:700 28px var(--display);color:var(--brand);line-height:1.1}
+.kpi .l{font-size:13.5px;color:var(--text2);margin-top:4px}
+.users li{margin:4px 0}
+.phase .tag{font:600 12px var(--mono);color:var(--brand)}
+.phase h3{color:var(--fg)}
+.phase ul{margin:8px 0 0;padding-left:18px;color:var(--text2);font-size:14px}
+.never li{margin:6px 0}
+table.t{width:100%;border-collapse:collapse;font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+table.t th,table.t td{text-align:left;border-bottom:1px solid var(--line);padding:9px 12px;vertical-align:top}
+table.t th{color:var(--mute);font-weight:600;font-size:12.5px;background:var(--tile)}
+.tblwrap{overflow-x:auto}
+.owner{font:500 11.5px var(--mono);border-radius:999px;padding:1px 8px;border:1px solid var(--line2);white-space:nowrap}
+.filters{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.filters button{border:1px solid var(--line2);background:var(--panel);border-radius:999px;padding:3px 11px;cursor:pointer;font-size:12.5px;color:var(--mute)}
+.filters button[aria-pressed="true"]{background:var(--fg);color:var(--ink)}
+.tcol{display:none}
+body.v-technical .tcol{display:table-cell}
+footer{padding-block:34px 56px;color:var(--dim);font:400 12px var(--mono);border-top:1px solid var(--line);margin-top:44px}
+@media (prefers-reduced-motion:reduce){.edge.loop{animation:none}.world.glide{transition:none}.dotg{display:none}}
+@media (max-width:620px){.hint{display:none}.caption{width:calc(100% - 70px);left:12px;transform:none;bottom:10px;padding:10px 12px}}
+</style>
+</head>
+<body class="v-business">
+
+<header class="hero">
+  <div class="wrap">
+    <div class="brandrow"><svg viewBox="0 0 283.29 87.97" role="img" aria-label="ASM" xmlns="http://www.w3.org/2000/svg"><path fill="currentColor" d="M20.59 49.45 29.99 27.56 29.99 27.56C30.1 27.31 30.21 27.27 30.33 27.27 30.45 27.27 30.55 27.31 30.66 27.55L40.27 49.45 20.58 49.45ZM32.62 10.89C31.96 9.36 31.29 9.13 30.59 9.13 29.89 9.13 29.23 9.37 28.56 10.89L0 75.67 9.25 75.67 17.16 57.38 43.6 57.38 51.31 75.67 60.66 75.67 32.63 10.89Z"/><path fill="currentColor" d="M189.19 75.67 176.64 10.95C176.31 9.26 175.6 8.9 175.06 8.9 174.39 8.9 173.8 9.47 173.32 10.59L153.03 57.39 132.74 10.59C132.26 9.47 131.67 8.9 130.99 8.9 130.45 8.9 129.74 9.26 129.41 10.95L116.86 75.67 125.52 75.67 133.08 36C133.25 35.22 133.59 35.05 133.85 35.05 134.1 35.05 134.32 35.21 134.52 35.51L151.91 75.68 154.14 75.68 171.53 35.52C171.73 35.21 171.95 35.05 172.2 35.05 172.45 35.05 172.79 35.22 172.96 35.96L180.53 75.68 189.19 75.68Z"/><path fill="currentColor" d="M92.03 37.24 87.19 35.36 86.69 35.16C81.79 33.22 75.7 30.57 75.7 25.63 75.7 19.85 81.89 15.98 87.63 15.98 93.37 15.98 95.31 17.31 99.58 21.58 100.07 22.07 101.3 22.82 102.52 22.68 103.54 22.57 104.41 22.03 104.64 21.88 104.85 21.78 105.45 21.46 106.08 20.7 107.12 19.46 106.77 17.57 106.12 16.74 101.79 11.13 95.29 8.04 87.82 8.04 75.81 8.04 66.75 15.66 66.75 25.37 66.75 35.08 74.79 39.52 83.04 42.83L87.49 44.54C94.04 47.18 100.82 50.05 100.82 57.18 100.82 64.31 93.22 68.83 86.18 68.83 79.14 68.83 73.28 64.13 72.19 57.4L72.05 56.41C72.05 56.41 64.1 56.41 62.75 56.41 62.82 58.44 63.11 59.61 63.11 59.61 65.54 70.03 74.6 76.77 86.38 76.77 99.61 76.77 109.97 67.74 109.97 56.22 109.97 45.36 101.11 40.73 92.03 37.22"/><path fill="currentColor" d="M282.21 24.42C281.61 24.42 281.13 24.9 281.13 25.5L281.13 62.47C281.13 63.07 281.61 63.55 282.21 63.55 282.81 63.55 283.29 63.07 283.29 62.47L283.29 25.5C283.29 24.9 282.81 24.42 282.21 24.42Z"/><path fill="currentColor" d="M204.48 24.42C203.88 24.42 203.4 24.9 203.4 25.5L203.4 62.47C203.4 63.07 203.88 63.55 204.48 63.55 205.08 63.55 205.56 63.07 205.56 62.47L205.56 25.5C205.56 24.9 205.08 24.42 204.48 24.42Z"/><path fill="currentColor" d="M208.44 20.5 240.46 2.02C240.98 1.72 241.15 1.06 240.86 0.54 240.57 0.02 239.9-0.15 239.38 0.14L207.36 18.63C206.84 18.93 206.67 19.59 206.96 20.11 207.26 20.63 207.92 20.8 208.44 20.51Z"/><path fill="currentColor" d="M278.25 67.46 246.23 85.95C245.71 86.25 245.54 86.91 245.83 87.43 246.12 87.95 246.79 88.12 247.31 87.83L279.33 69.34C279.85 69.04 280.02 68.38 279.73 67.86 279.43 67.34 278.77 67.17 278.25 67.46Z"/><path fill="currentColor" d="M240.46 85.95 208.44 67.46C207.92 67.16 207.26 67.34 206.96 67.86 206.66 68.38 206.84 69.04 207.36 69.34L239.38 87.83C239.9 88.13 240.56 87.95 240.86 87.43 241.16 86.91 240.98 86.25 240.46 85.95Z"/><path fill="currentColor" d="M279.33 18.63 247.3 0.14C246.78-0.16 246.12 0.02 245.82 0.54 245.52 1.06 245.7 1.72 246.22 2.02L278.24 20.51C278.76 20.81 279.42 20.63 279.72 20.11 280.02 19.59 279.84 18.93 279.32 18.63Z"/><path fill="currentColor" d="M273.58 62.69C274.53 62.69 275.12 61.66 274.65 60.84L260.07 35.58 276.72 25.97C277.24 25.67 277.41 25.01 277.12 24.49 276.82 23.97 276.16 23.8 275.64 24.09L258.99 33.7 244.42 8.46C243.95 7.64 242.76 7.64 242.29 8.46L227.72 33.7 211.07 24.09C210.55 23.79 209.89 23.97 209.59 24.49 209.29 25.01 209.47 25.67 209.99 25.97L226.64 35.58 212.06 60.84C211.59 61.66 212.18 62.69 213.13 62.69L242.29 62.69 242.29 81.9C242.29 82.5 242.77 82.98 243.37 82.98 243.97 82.98 244.45 82.5 244.45 81.9L244.45 62.69 273.61 62.69ZM249.03 40.71C249.33 41.23 249.99 41.4 250.51 41.11L258.12 36.71 270.77 58.59 244.42 43.38 244.42 12.97 257.04 34.83 249.43 39.23C248.91 39.53 248.74 40.19 249.03 40.71ZM237.26 39.23 229.65 34.84 242.27 12.98 242.27 43.39 215.93 58.59 228.58 36.71 236.19 41.1C236.71 41.4 237.37 41.22 237.67 40.7 237.97 40.18 237.79 39.52 237.27 39.22ZM217 60.44 243.35 45.24 269.69 60.45 244.43 60.38 244.43 51.63C244.43 51.03 243.95 50.55 243.35 50.55 242.75 50.55 242.27 51.03 242.27 51.63L242.27 60.38 217.01 60.44Z"/></svg><span class="meta" id="hMeta"></span></div>
+    <div class="hero-row">
+      <div>
+        <h1 id="hTitle"></h1>
+        <p class="lede" id="hLede"></p>
+        <div class="chips" id="hChips"></div>
+      </div>
+      <div>
+        <div class="seg" role="group" aria-label="View">
+          <button type="button" id="vBiz" aria-pressed="true">Business view</button>
+          <button type="button" id="vTech" aria-pressed="false">Technical view</button>
+        </div>
+        <div class="viewnote" id="viewNote">Plain words. Switch to Technical view for components and IDs.</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="stage" aria-label="Interactive design flow">
+  <div class="wrap">
+    <div class="toolbar">
+      <button class="tb-btn primary" id="btnPlay" type="button">&#9654; Walk me through it</button>
+      <button class="tb-btn" id="btnFit" type="button">Fit</button>
+      <button class="tb-btn" id="btnReset" type="button">Reset layout</button>
+      <button class="tb-btn" id="btnFull" type="button">Full screen</button>
+      <button class="tb-btn" id="btnTheme" type="button">Dark mode</button>
+      <span class="tb-sep"></span>
+      <div class="phasebar" id="phasebar" aria-label="Show what exists after a phase"></div>
+    </div>
+    <div class="legend" id="legend" aria-label="Legend"></div>
+  </div>
+  <div class="viewport" id="vp">
+    <div class="world" id="world"><svg class="edges" id="edges" xmlns="http://www.w3.org/2000/svg"></svg></div>
+    <div class="hint">drag to pan &middot; scroll to zoom &middot; drag cards &middot; click a card for details</div>
+    <div class="zoomctl"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">&minus;</button></div>
+    <div class="caption" id="caption" hidden>
+      <span class="stepno" id="capNo"></span>
+      <h3 id="capTitle"></h3>
+      <p id="capText"></p>
+      <div class="tech" id="capTech" hidden></div>
+      <div class="ctl">
+        <button type="button" id="capPrev" aria-label="Previous step">&larr;</button>
+        <button type="button" id="capAuto">Auto-play</button>
+        <button type="button" id="capNext">Next &rarr;</button>
+        <div class="bar"><i id="capBar"></i></div>
+        <button type="button" id="capOpen">Details</button>
+        <button type="button" id="capStop">Stop</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true" aria-labelledby="drTitle">
+  <div class="dr-head">
+    <div class="ico" id="drIco"></div>
+    <div><div class="chip2" id="drChip"></div><h2 id="drTitle"></h2><div class="sub" id="drSub"></div></div>
+    <button class="dr-close" id="drClose" type="button" aria-label="Close">&times;</button>
+  </div>
+  <div class="dr-nav"><button type="button" id="drPrev">&larr; previous</button><button type="button" id="drNext">next &rarr;</button></div>
+  <div class="dr-body" id="drBody"></div>
+</aside>
+
+<section class="block" id="summary"><div class="wrap">
+  <h2>In one minute</h2>
+  <p class="intro">The problem, the outcome and who uses it.</p>
+  <div class="grid4" id="kpis"></div>
+  <div style="height:14px"></div>
+  <div class="grid3">
+    <div class="box"><h3>The problem today</h3><p id="sProblem"></p></div>
+    <div class="box"><h3>The outcome</h3><p id="sOutcome"></p></div>
+    <div class="box"><h3>Who uses it</h3><ul class="users" id="sUsers" style="margin:0;padding-left:18px;color:var(--text2)"></ul></div>
+  </div>
+</div></section>
+
+<section class="block" id="phases"><div class="wrap">
+  <h2>Built in phases</h2>
+  <p class="intro">Each phase leaves something that works. Use the phase buttons above the flow to see what exists after each one.</p>
+  <div class="grid4" id="phaseCards"></div>
+</div></section>
+
+<section class="block" id="never" hidden><div class="wrap">
+  <h2>What it will never do</h2>
+  <p class="intro">The limits built into the design.</p>
+  <div class="box"><ul class="never" id="neverList" style="margin:0;padding-left:18px;color:var(--text2)"></ul></div>
+</div></section>
+
+<section class="block" id="decisions" hidden><div class="wrap">
+  <h2>Decisions to confirm</h2>
+  <p class="intro">The design assumes these. The named people confirm or change them before the build starts.</p>
+  <div class="filters" id="decFilters"></div>
+  <div class="tblwrap"><table class="t" id="decTable"></table></div>
+</div></section>
+
+<section class="block" id="glossary" hidden><div class="wrap">
+  <h2>Business words and technical names</h2>
+  <p class="intro">The same thing, in the words each audience uses.</p>
+  <div class="tblwrap"><table class="t" id="gloTable"></table></div>
+</div></section>
+
+<footer><div class="wrap" id="foot"></div></footer>
+
+<script id="flow-data" type="application/json">{
+ "project_id": "EO-DISPOSITION-POC",
+ "title": "Risk inventory disposition: evidence prepared, engineers decide",
+ "subtitle": "A proof of concept that prepares a rules-based recommendation and the evidence for all four routes, so an ME can decide in minutes.",
+ "status": "Draft",
+ "prd_version": "PRD v3.1",
+ "tsd_version": "TSD v1.0",
+ "date": "2026-12-03",
+ "org": "ASM",
+ "summary": {
+  "problem": "Each risk part takes an ME about 30 minutes: data is gathered by hand from many systems and the method differs per engineer. Capacity is limited and follow-up runs through e-mail. The PoC covers 963 risk parts worth EUR 43.5M at plants 8200 and 2900.",
+  "outcome": "Every part has a recommendation (Rework, Sell back to CM, Keep or Scrap) with its reasons and the evidence of all four routes. The ME checks it on one page and accepts, changes or rejects it. Every decision is kept.",
+  "users": [
+   {
+    "role": "ME",
+    "need": "reviews a part in about 5 minutes and records the decision"
+   },
+   {
+    "role": "IC",
+    "need": "sees reviewed and open parts and where views differ"
+   },
+   {
+    "role": "Price viewers",
+    "need": "the only people who see contract prices"
+   }
+  ]
+ },
+ "kpis": [
+  {
+   "value": "963 parts",
+   "label": "risk inventory in scope"
+  },
+  {
+   "value": "EUR 43.5M",
+   "label": "excess value in scope"
+  },
+  {
+   "value": "30 → 5 min",
+   "label": "review time per part: today and target"
+  },
+  {
+   "value": "46%",
+   "label": "rules agree with the BU label (prototype)"
+  }
+ ],
+ "stages": [
+  {
+   "id": "in",
+   "name": "Information comes in",
+   "tech": "Prepared sources (bronze)"
+  },
+  {
+   "id": "prep",
+   "name": "Parts are prepared",
+   "tech": "Silver tables, NB-01 to NB-03"
+  },
+  {
+   "id": "rules",
+   "name": "Rules recommend",
+   "tech": "Gold tables, NB-04"
+  },
+  {
+   "id": "people",
+   "name": "Engineers decide",
+   "tech": "Databricks App, API"
+  },
+  {
+   "id": "use",
+   "name": "Progress is followed",
+   "tech": "Decision table, views"
+  }
+ ],
+ "phases": [
+  {
+   "id": "v1",
+   "short": "v1",
+   "name": "Recommendation engine",
+   "goal": "Every part has a recommendation, reasons and the evidence of all four routes, built by a daily job.",
+   "items": [
+    "Scope of 963 parts",
+    "Rework, sell back, keep, scrap rules",
+    "Both worked examples give Rework",
+    "Agreement with BU label reported"
+   ]
+  },
+  {
+   "id": "v2",
+   "short": "v2",
+   "name": "ME review app",
+   "goal": "MEs filter the worklist, open a part, check each route and save their decision.",
+   "items": [
+    "Worklist with summary and filters",
+    "Part review with four route views",
+    "Accept, change or reject with comment",
+    "Contract prices hidden by role"
+   ]
+  },
+  {
+   "id": "v3",
+   "short": "v3",
+   "name": "IC progress and validation",
+   "goal": "IC sees progress and differences; speed and access are checked and documented.",
+   "items": [
+    "Progress view for IC",
+    "Opening a part within 5 seconds",
+    "Price-hiding check",
+    "Review-time measurement with MEs"
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "id": "le",
+   "stage": "in",
+   "kind": "source",
+   "title": "Monthly LE report",
+   "sub": "Stock, excess value, BU label",
+   "tech_title": "SRC-01 le_202604",
+   "row": 0,
+   "phase": "v1",
+   "what": "The April 2026 report lists every stock line and what the business unit has already said about it. Only risk parts at plants 8200 and 2900 with an excess value of EUR 10,000 or more are used.",
+   "why": "It is where every review cycle starts and it ranks the money at stake.",
+   "tech": [
+    "Filter: main_category Risk, plants 8200 and 2900, excess value 18 months at least EUR 10,000 (963 parts)",
+    "BU label is stored for comparison only, never a rule input"
+   ],
+   "refs": [
+    "SRC-01",
+    "T-01",
+    "D-12"
+   ]
+  },
+  {
+   "id": "sd",
+   "stage": "in",
+   "kind": "source",
+   "title": "Demand, price and status",
+   "sub": "Supply and demand, material master, end-of-life",
+   "tech_title": "SRC-02, SRC-03, SRC-07",
+   "row": 1,
+   "phase": "v1",
+   "what": "Future demand, the last month a part was used, its standard price per plant, and whether engineering marked it end-of-life.",
+   "why": "Without them nobody can say whether a part will be used again.",
+   "tech": [
+    "Source dates differ: LE 2026-04, supply and demand 2026-05, BOM 2026-11",
+    "120 parts have no supply-and-demand row (D-11)"
+   ],
+   "refs": [
+    "SRC-02",
+    "SRC-03",
+    "SRC-07",
+    "D-11"
+   ]
+  },
+  {
+   "id": "bom",
+   "stage": "in",
+   "kind": "source",
+   "title": "Bill of materials",
+   "sub": "Components and where they are used",
+   "tech_title": "SRC-04 v_bom, SRC-05",
+   "row": 2,
+   "phase": "v1",
+   "what": "Which components an assembly contains, which other assemblies use the same component, and which rework pairs engineers already reviewed.",
+   "why": "A valuable component can live on in another module that still has demand.",
+   "tech": [
+    "View over about 1.1 billion rows: read only for the parts in scope, never scanned whole (library BR-13, BR-14)",
+    "Only the direct components, one level down"
+   ],
+   "refs": [
+    "SRC-04",
+    "SRC-05"
+   ]
+  },
+  {
+   "id": "cm",
+   "stage": "in",
+   "kind": "source",
+   "title": "Price list and history",
+   "sub": "CM price list, scrap requests, goods movements",
+   "tech_title": "SRC-06, SRC-08, SRC-09",
+   "row": 3,
+   "phase": "v1",
+   "what": "What the contract manufacturers agreed to pay, earlier scrap requests, and goods movements for a few parts.",
+   "why": "Shows whether a part can be sold back and what happened to it before.",
+   "tech": [
+    "CM price list has no currency (D-10); prices are confidential (D-06)"
+   ],
+   "refs": [
+    "SRC-06",
+    "SRC-08",
+    "SRC-09",
+    "D-06",
+    "D-10"
+   ]
+  },
+  {
+   "id": "scope",
+   "stage": "prep",
+   "kind": "process",
+   "title": "Risk parts in scope",
+   "sub": "One row per part with all its facts",
+   "tech_title": "NB-01 to T-01",
+   "row": 0,
+   "phase": "v1",
+   "what": "A nightly job selects the 963 parts and collects stock, value, demand, price, last use and status in one place.",
+   "why": "Every later step reads the same facts, so every part is judged the same way.",
+   "tech": [
+    "Spark SQL notebook, full refresh of 963 rows, audit columns ETL_LOADDATE and SOURCE_SNAPSHOT_DATE",
+    "Schemas eo_disposition_silver and eo_disposition_gold (D-03, D-04)"
+   ],
+   "refs": [
+    "JOB-01",
+    "NB-01",
+    "T-01"
+   ]
+  },
+  {
+   "id": "rework",
+   "stage": "prep",
+   "kind": "process",
+   "title": "Rework evidence",
+   "sub": "Dominant component and other users of it",
+   "tech_title": "NB-02 to T-02, T-03",
+   "row": 2,
+   "phase": "v1",
+   "what": "For assemblies, the job finds the component that clearly dominates the price and lists the other parts that use it and still have demand.",
+   "why": "A rework target with demand turns stranded stock back into use.",
+   "tech": [
+    "Dominant = at least 40% of the part price and 1.4 times the next component (D-05, to confirm)",
+    "40 assemblies qualify; 16 end with a target that has demand"
+   ],
+   "refs": [
+    "NB-02",
+    "T-02",
+    "T-03",
+    "D-05",
+    "D-08"
+   ]
+  },
+  {
+   "id": "cmmatch",
+   "stage": "prep",
+   "kind": "process",
+   "title": "CM price match",
+   "sub": "Is the part on the CM list?",
+   "tech_title": "NB-03 to T-04",
+   "row": 3,
+   "phase": "v1",
+   "what": "The job checks which parts are on the contract manufacturers' price list and turns the price text into a number.",
+   "why": "A part on the list can be sold back to the CM.",
+   "tech": [
+    "31 of the 963 parts are on the list",
+    "Lowest price per part is used as the estimate (D-10)"
+   ],
+   "refs": [
+    "NB-03",
+    "T-04",
+    "D-10"
+   ]
+  },
+  {
+   "id": "rules",
+   "stage": "rules",
+   "kind": "process",
+   "title": "Four rules, in order",
+   "sub": "Rework, sell back, keep, scrap",
+   "tech_title": "NB-04 to T-05, T-06",
+   "row": 0,
+   "phase": "v1",
+   "what": "The first rule that fits gives the recommendation: Rework if a target with demand exists, then Sell back to CM, then Keep if used in the last 24 months and not end-of-life, otherwise Scrap. Each reason names its facts.",
+   "why": "Every part is treated the same way and the reason can be checked.",
+   "tech": [
+    "Rules R1 to R4, no model, no AI (D-01)",
+    "Prototype result: Rework 16, Sell back 30, Keep 369, Scrap 548 (D-29)",
+    "The BU label is compared afterwards, never used"
+   ],
+   "refs": [
+    "NB-04",
+    "T-05",
+    "T-06",
+    "D-01",
+    "D-29"
+   ]
+  },
+  {
+   "id": "store",
+   "stage": "rules",
+   "kind": "store",
+   "title": "Recommendations and evidence",
+   "sub": "Checks and money for all four routes",
+   "tech_title": "T-05 to T-10, T-12",
+   "row": 1,
+   "phase": "v1",
+   "what": "For each part: the recommendation, which routes are possible, the outcome in money per route, the checks with pass, fail or not reached, and the date of every source.",
+   "why": "The engineer can check the recommendation and choose another route with confidence.",
+   "tech": [
+    "Gold tables and views read by the app; sources stay read-only",
+    "Daily run at 06:00 Asia/Singapore (D-16)"
+   ],
+   "refs": [
+    "T-05",
+    "T-06",
+    "T-07",
+    "T-08",
+    "T-09",
+    "T-10",
+    "T-12"
+   ]
+  },
+  {
+   "id": "worklist",
+   "stage": "people",
+   "kind": "app",
+   "title": "Worklist",
+   "sub": "Ranked by excess value",
+   "tech_title": "SCR-01, API-01, API-02",
+   "row": 0,
+   "phase": "v2",
+   "screens": [
+    "SCR-01"
+   ],
+   "what": "The ME sees the money at risk by route, filters by plant, route and status, searches and sorts, and picks a part.",
+   "why": "The biggest parts come first and nobody builds a list by hand.",
+   "tech": [
+    "Databricks App, FastAPI and React, desktop layout"
+   ],
+   "refs": [
+    "SCR-01",
+    "API-01",
+    "API-02"
+   ]
+  },
+  {
+   "id": "review",
+   "stage": "people",
+   "kind": "app",
+   "title": "Part review",
+   "sub": "Evidence for every route on one page",
+   "tech_title": "SCR-02, API-03, API-04",
+   "row": 1,
+   "phase": "v2",
+   "screens": [
+    "SCR-02"
+   ],
+   "what": "One page shows the recommendation with reasons, the outcome in money of each route, the key facts and, per route, its checks and data: BOM components, where-used list, price list, goods movements, scrap history.",
+   "why": "The 30 minutes of gathering data from many systems become one page.",
+   "tech": [
+    "Opens within 5 seconds from prepared tables (PRD A.6)",
+    "Source dates shown on the page"
+   ],
+   "refs": [
+    "SCR-02",
+    "API-03",
+    "API-04"
+   ]
+  },
+  {
+   "id": "me",
+   "stage": "people",
+   "kind": "people",
+   "title": "ME decides",
+   "sub": "Accept, change or reject, with a comment",
+   "tech_title": "outside the system",
+   "row": 2,
+   "phase": "v2",
+   "screens": [
+    "SCR-02"
+   ],
+   "what": "The manufacturing engineer judges the evidence and takes the decision. A change or a rejection needs a comment.",
+   "why": "The recommendation is advice. The expert keeps the decision.",
+   "tech": [
+    "Decision written by API-09 as a new row, never an update"
+   ],
+   "refs": [
+    "API-09",
+    "D-13"
+   ]
+  },
+  {
+   "id": "access",
+   "stage": "people",
+   "kind": "process",
+   "title": "Who may see what",
+   "sub": "Roles and contract prices",
+   "tech_title": "API-11, groups",
+   "row": 3,
+   "phase": "v2",
+   "what": "MEs decide, IC reads. Contract prices are shown only to people in the price group; everyone else sees that the part is on the list.",
+   "why": "Contract prices are confidential commercial data.",
+   "tech": [
+    "Workspace groups eo_disposition_me, eo_disposition_ic, eo_disposition_price_viewers (D-07)",
+    "Reasons and checks never contain a price (library BR-09, D-06)"
+   ],
+   "refs": [
+    "API-11",
+    "D-06",
+    "D-07"
+   ]
+  },
+  {
+   "id": "hist",
+   "stage": "use",
+   "kind": "store",
+   "title": "Decision history",
+   "sub": "Recommendation and decision kept apart",
+   "tech_title": "T-11 disposition_decision",
+   "row": 0,
+   "phase": "v2",
+   "what": "Every decision is stored with the recommendation it answered, the comment, who decided and when. Nothing is overwritten.",
+   "why": "The history shows how often engineers agree and becomes the data for later phases.",
+   "tech": [
+    "Append-only; latest row per part is the current decision (D-13)",
+    "Flag when a later run changes the recommendation (D-14)"
+   ],
+   "refs": [
+    "T-11",
+    "T-09",
+    "D-13",
+    "D-14"
+   ]
+  },
+  {
+   "id": "progress",
+   "stage": "use",
+   "kind": "app",
+   "title": "Progress view",
+   "sub": "Reviewed, open, differences",
+   "tech_title": "SCR-03, API-10",
+   "row": 1,
+   "phase": "v3",
+   "screens": [
+    "SCR-03"
+   ],
+   "what": "Reviewed and open parts, changes and rejections by MEs, agreement with the BU label, the money by route, and the parts where the rules and the BU label differ.",
+   "why": "IC sees where the review stands without chasing people.",
+   "tech": [
+    "Reads T-09 and T-12"
+   ],
+   "refs": [
+    "SCR-03",
+    "API-10",
+    "T-12"
+   ]
+  },
+  {
+   "id": "ic",
+   "stage": "use",
+   "kind": "people",
+   "title": "IC follows progress",
+   "sub": "Opens parts that differ",
+   "tech_title": "outside the system",
+   "row": 2,
+   "phase": "v3",
+   "screens": [
+    "SCR-03"
+   ],
+   "what": "Inventory Control watches the review and opens the parts where the recommendation and the BU label differ.",
+   "why": "Differences show where the method or the label needs a conversation.",
+   "tech": [],
+   "refs": [
+    "SCR-03"
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "from": "le",
+   "to": "scope"
+  },
+  {
+   "from": "sd",
+   "to": "scope"
+  },
+  {
+   "from": "bom",
+   "to": "rework"
+  },
+  {
+   "from": "scope",
+   "to": "rework"
+  },
+  {
+   "from": "cm",
+   "to": "cmmatch"
+  },
+  {
+   "from": "scope",
+   "to": "cmmatch"
+  },
+  {
+   "from": "scope",
+   "to": "rules"
+  },
+  {
+   "from": "rework",
+   "to": "rules"
+  },
+  {
+   "from": "cmmatch",
+   "to": "rules"
+  },
+  {
+   "from": "rules",
+   "to": "store",
+   "label": "every night"
+  },
+  {
+   "from": "cm",
+   "to": "store",
+   "label": "history"
+  },
+  {
+   "from": "store",
+   "to": "worklist"
+  },
+  {
+   "from": "worklist",
+   "to": "review",
+   "label": "open a part"
+  },
+  {
+   "from": "review",
+   "to": "me",
+   "label": "evidence"
+  },
+  {
+   "from": "access",
+   "to": "review"
+  },
+  {
+   "from": "me",
+   "to": "hist",
+   "label": "decision"
+  },
+  {
+   "from": "hist",
+   "to": "progress"
+  },
+  {
+   "from": "progress",
+   "to": "ic"
+  },
+  {
+   "from": "hist",
+   "to": "worklist",
+   "label": "status",
+   "loop": true
+  }
+ ],
+ "steps": [
+  {
+   "title": "The monthly report and its data arrive",
+   "text": "The LE report, demand, prices, the bill of materials, the CM price list and the history are read. Nothing in them is changed.",
+   "tech": "Read-only on eo_disposition_poc; BOM read only for the parts in scope.",
+   "nodes": [
+    "le",
+    "sd",
+    "bom",
+    "cm"
+   ]
+  },
+  {
+   "title": "Risk parts are prepared",
+   "text": "A nightly job picks the 963 parts and finds, for assemblies, the dominant component and the other parts that use it.",
+   "tech": "JOB-01 runs NB-01 to NB-03; T-01 to T-04.",
+   "nodes": [
+    "scope",
+    "rework",
+    "cmmatch"
+   ]
+  },
+  {
+   "title": "Four rules recommend a route",
+   "text": "Rework, sell back, keep or scrap, in that order. Each part gets a reason and the evidence of all four routes.",
+   "tech": "NB-04 writes T-05, T-06, T-10; no model call.",
+   "nodes": [
+    "rules",
+    "store"
+   ]
+  },
+  {
+   "title": "The ME opens the worklist",
+   "text": "The biggest parts come first. The ME filters by route and opens a part.",
+   "tech": "API-01, API-02 on T-09.",
+   "nodes": [
+    "store",
+    "worklist"
+   ]
+  },
+  {
+   "title": "One page shows the evidence",
+   "text": "Facts, the outcome in money of each route, and the checks and data behind every route. Prices show only to the price group.",
+   "tech": "API-03, API-04; masking by role.",
+   "nodes": [
+    "worklist",
+    "review",
+    "access"
+   ]
+  },
+  {
+   "title": "The ME decides",
+   "text": "Accept, change the route or reject, with a comment. The recommendation and the decision are stored separately.",
+   "tech": "API-09 appends a row to T-11.",
+   "nodes": [
+    "review",
+    "me",
+    "hist"
+   ]
+  },
+  {
+   "title": "IC follows progress",
+   "text": "IC sees reviewed and open parts, the agreement with the BU label and the parts where the views differ.",
+   "tech": "API-10 on T-09 and T-12.",
+   "nodes": [
+    "hist",
+    "progress",
+    "ic"
+   ]
+  }
+ ],
+ "screens": [
+  {
+   "id": "SCR-01",
+   "name": "ME worklist",
+   "purpose": "Pick the next part by excess value; filter by route, plant and status."
+  },
+  {
+   "id": "SCR-02",
+   "name": "Part review",
+   "purpose": "Check the evidence of each route and accept, change or reject."
+  },
+  {
+   "id": "SCR-03",
+   "name": "IC progress",
+   "purpose": "See reviewed and open parts and where the views differ."
+  }
+ ],
+ "never": [
+  "Use a language model or any AI in the PoC (rules only)",
+  "Execute a disposition or change SAP or any source data",
+  "Replace the ME's decision: every recommendation is reviewed by a person",
+  "Use the BU label as an input to the recommendation",
+  "Overwrite a recommendation with a decision, or edit a decision",
+  "Show contract prices to people outside the price group",
+  "Track execution, route to GPM or show trends (later phases)"
+ ],
+ "decisions": [
+  {
+   "question": "Which rule makes one component 'clearly dominant'?",
+   "proposal": "At least 40% of the part's price and at least 1.4 times the next component. Example 1 passes with 47.3% against 32.3%.",
+   "owner": "Both",
+   "ref": "D-05"
+  },
+  {
+   "question": "Who may see contract prices from the CM price list?",
+   "proposal": "Group eo_disposition_price_viewers: Procurement plus MEs approved by the Security Office. Others see only 'on the list'.",
+   "owner": "Product Owner",
+   "ref": "D-06"
+  },
+  {
+   "question": "Are the groups, service principals and new schemas available?",
+   "proposal": "Three groups and two service principals are created and may create the silver and gold schemas in sandbox_others.",
+   "owner": "Architect",
+   "ref": "D-04"
+  },
+  {
+   "question": "Do the route shares look plausible?",
+   "proposal": "Prototype: Rework 16, Sell back 30, Keep 369, Scrap 548 parts. Rules agree with the BU label for 283 of 610 labelled parts.",
+   "owner": "Product Owner",
+   "ref": "D-29"
+  },
+  {
+   "question": "How is the value of a Rework outcome shown?",
+   "proposal": "Excess value times the share of our stock the targets' demand covers; the rework cost stays 'needs a supplier quote'.",
+   "owner": "Product Owner",
+   "ref": "D-09"
+  },
+  {
+   "question": "Which demand counts for a rework target?",
+   "proposal": "Demand at the same plant as the risk part, next 18 months, above zero.",
+   "owner": "Both",
+   "ref": "D-08"
+  },
+  {
+   "question": "What do we do with the CM price list having no currency?",
+   "proposal": "Show the lowest price per part labelled 'currency not stated' and never add it to EUR figures.",
+   "owner": "Product Owner",
+   "ref": "D-10"
+  },
+  {
+   "question": "What about parts missing from the demand data?",
+   "proposal": "120 parts have no supply-and-demand row; they cannot be recommended Keep and the screen says so.",
+   "owner": "Product Owner",
+   "ref": "D-11"
+  },
+  {
+   "question": "How are BU labels compared with the recommendation?",
+   "proposal": "Sell to CM and Sell to Vendor count as Sell back; 'Pending Review' and similar labels are not compared.",
+   "owner": "Product Owner",
+   "ref": "D-12"
+  },
+  {
+   "question": "How is a decision stored?",
+   "proposal": "Accept copies the route; change needs another route and a comment; reject needs a comment and has no route. Newest row wins.",
+   "owner": "Both",
+   "ref": "D-13"
+  },
+  {
+   "question": "How is the 5-minute review measured?",
+   "proposal": "An observer times 2 to 3 MEs with a stopwatch; the app records no time.",
+   "owner": "Product Owner",
+   "ref": "D-17"
+  },
+  {
+   "question": "Which schedule and time zone apply?",
+   "proposal": "Daily at 06:00, screens in Asia/Singapore time.",
+   "owner": "Architect",
+   "ref": "D-16"
+  }
+ ],
+ "glossary": [
+  {
+   "term": "ME",
+   "meaning": "Manufacturing Engineer: reviews a part and proposes the disposition.",
+   "tech": "app role me"
+  },
+  {
+   "term": "IC",
+   "meaning": "Inventory Control: owns the E\u0026O figure and follows progress.",
+   "tech": "app role ic"
+  },
+  {
+   "term": "Risk inventory",
+   "meaning": "Stock of a part with no demand in the next 18 months.",
+   "tech": "LE main_category Risk"
+  },
+  {
+   "term": "LE report",
+   "meaning": "Monthly report of every stock line, classified by risk.",
+   "tech": "SRC-01 le_202604"
+  },
+  {
+   "term": "Disposition",
+   "meaning": "What to do with the stock: keep, rework, sell back or scrap.",
+   "tech": "KEEP_FUTURE_DEMAND, REWORK, SELL_BACK_CM, SCRAP"
+  },
+  {
+   "term": "BU label",
+   "meaning": "The disposition the business unit already recorded, if any.",
+   "tech": "bu_disposition, bu_route"
+  },
+  {
+   "term": "Excess value",
+   "meaning": "EUR value of stock not covered by 18 months of demand.",
+   "tech": "excess_value_eur"
+  },
+  {
+   "term": "Dominant component",
+   "meaning": "One direct component carries most of an assembly's price.",
+   "tech": "T-02 is_significant"
+  },
+  {
+   "term": "Where-used",
+   "meaning": "Other parts that contain the same component.",
+   "tech": "T-03 where_used_target"
+  },
+  {
+   "term": "Rework target",
+   "meaning": "Another part with demand that the old part can be reworked into.",
+   "tech": "T-03 has_demand"
+  },
+  {
+   "term": "CM",
+   "meaning": "Contract manufacturer that builds parts for ASM.",
+   "tech": "SRC-06"
+  },
+  {
+   "term": "End-of-life",
+   "meaning": "Engineering marked the part obsolete in Teamcenter.",
+   "tech": "SRC-07 is_eol"
+  }
+ ],
+ "fingerprint": "e6db68464e69",
+ "generated": "2026-12-03"
+}</script>
+<script>
+(function(){
+"use strict";
+const D = JSON.parse(document.getElementById('flow-data').textContent);
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- kinds ---------- */
+const I = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const KINDS = {
+  source:  {biz:'Information comes in', tech:'Source',            icon:I('<path d="M3 13.5 5.5 5h13l2.5 8.5V19a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 19z"/><path d="M3 13.5h5l1.5 2.5h5l1.5-2.5h5"/><path d="M12 2.5v6M9.5 6.5 12 9l2.5-2.5"/>')},
+  process: {biz:'Automatic step',       tech:'Job / pipeline',    icon:I('<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M21.5 12h-3M5.5 12h-3M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1M18.7 18.7l-2.1-2.1M7.4 7.4 5.3 5.3"/>')},
+  ai:      {biz:'AI step',              tech:'Model / agent',     icon:I('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>')},
+  store:   {biz:'Stored information',   tech:'Table / view',      icon:I('<ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/>')},
+  app:     {biz:'What people see',      tech:'App / dashboard',   icon:I('<rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M6 8.5h6M6 11.5h9"/>')},
+  people:  {biz:'People decide',        tech:'Human step',        icon:I('<circle cx="9" cy="7.5" r="3.5"/><path d="M2.5 20.5c0-3.6 2.9-6.3 6.5-6.3 1.8 0 3.4.7 4.6 1.8"/><path d="M15 17.5l2 2 4.5-4.5"/>')},
+  external:{biz:'Other system',         tech:'External system',   icon:I('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/>')}
+};
+
+/* ---------- state ---------- */
+const KEY = 'asm-flow-' + (D.project_id || 'x') + '-' + (D.fingerprint || '');
+let view = 'business';
+try { view = localStorage.getItem(KEY + '-view') || 'business'; } catch(e) {}
+const isTech = () => view === 'technical';
+const phases = D.phases || [];
+const phaseIdx = Object.fromEntries(phases.map((p,i)=>[p.id,i]));
+let phaseSel = -1;
+const screens = Object.fromEntries((D.screens || []).map(s=>[s.id,s]));
+
+/* ---------- header ---------- */
+document.title = (D.title || 'Design flow') + ' · design flow';
+$('hTitle').textContent = D.title || '';
+$('hLede').textContent = D.subtitle || '';
+$('hMeta').textContent = [D.org || 'ASM', D.project_id, 'Solution design flow'].filter(Boolean).join(' · ');
+const chips = [];
+chips.push(`<span class="chip draft">Status: ${esc(D.status || 'Draft')}</span>`);
+if (D.prd_version) chips.push(`<span class="chip">PRD ${esc(D.prd_version)}</span>`);
+if (D.tsd_version) chips.push(`<span class="chip">TSD ${esc(D.tsd_version)}</span>`);
+if (D.date) chips.push(`<span class="chip">${esc(D.date)}</span>`);
+$('hChips').innerHTML = chips.join('');
+
+/* ---------- layout ---------- */
+const NW = 236, PITCH = 372, ROWH = 168, TOP = 50;
+const stages = D.stages || [];
+const stageIdx = Object.fromEntries(stages.map((s,i)=>[s.id,i]));
+const NODES = (D.nodes || []).map(n => Object.assign({}, n));
+const byId = {}; NODES.forEach(n => byId[n.id] = n);
+const perStage = stages.map(s => NODES.filter(n => n.stage === s.id));
+const rowsOf = list => list.some(n => Number.isFinite(n.row)) ? list.map((n,i) => Number.isFinite(n.row) ? n.row : i) : list.map((_,i)=>i);
+const maxRows = Math.max(1, ...perStage.map(l => l.length ? Math.max(...rowsOf(l)) + 1 : 1));
+perStage.forEach((list, si) => {
+  const rows = rowsOf(list);
+  const explicit = list.some(n => Number.isFinite(n.row));
+  const off = explicit ? 0 : (maxRows - list.length) / 2;
+  list.forEach((n, j) => { n.hx = si * PITCH; n.hy = TOP + (rows[j] + off) * ROWH; n.x = n.hx; n.y = n.hy; });
+});
+
+const vp = $('vp'), world = $('world'), svg = $('edges'), NS = 'http://www.w3.org/2000/svg';
+
+stages.forEach((s, i) => {
+  const z = document.createElement('div'); z.className = 'zone'; s.el = z;
+  Object.assign(z.style, {left:(i*PITCH - 18)+'px', top:(TOP - 34)+'px', width:(NW + 36)+'px', height:(maxRows*ROWH + 40)+'px'});
+  world.appendChild(z);
+});
+
+function nodeHTML(n) {
+  const k = KINDS[n.kind] || KINDS.process;
+  const title = isTech() ? (n.tech_title || n.title) : n.title;
+  const sub = isTech() ? (n.tech_sub || n.sub || '') : (n.sub || '');
+  const refs = isTech() && n.refs && n.refs.length ? `<div class="refs">${n.refs.slice(0,4).map(r=>`<span>${esc(r)}</span>`).join('')}</div>` : '';
+  const ph = n.phase && phaseIdx[n.phase] != null ? phases[phaseIdx[n.phase]] : null;
+  return `<div class="top"><div class="ico">${k.icon}</div><span class="kindtag">${esc(isTech() ? k.tech : k.biz)}${ph ? '<br>' + esc(ph.short || ph.id) : ''}</span></div>`
+       + `<h3>${esc(title)}</h3>${sub ? `<div class="s">${esc(sub)}</div>` : ''}${refs}`
+       + (ph ? `<span class="later">from ${esc(ph.short || ph.id)}</span>` : '');
+}
+NODES.forEach(n => {
+  const el = document.createElement('div');
+  el.className = 'node k-' + (KINDS[n.kind] ? n.kind : 'process');
+  el.tabIndex = 0; el.setAttribute('role','button');
+  el.style.left = n.x + 'px'; el.style.top = n.y + 'px';
+  world.appendChild(el); n.el = el;
+});
+
+const defs = document.createElementNS(NS,'defs');
+defs.innerHTML = '<marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--arrow)"/></marker>';
+svg.appendChild(defs);
+const gE = document.createElementNS(NS,'g'), gD = document.createElementNS(NS,'g'), gL = document.createElementNS(NS,'g');
+svg.append(gE, gD, gL);
+const E = (D.edges || []).filter(r => byId[r.from] && byId[r.to]).map((r, i) => {
+  const back = stageIdx[byId[r.to].stage] < stageIdx[byId[r.from].stage];
+  const e = Object.assign({i, kind: r.loop || back ? 'loop' : 'flow'}, r);
+  const p = document.createElementNS(NS,'path'); p.id = 'p' + i; p.setAttribute('class','edge' + (e.kind === 'loop' ? ' loop' : '')); p.setAttribute('marker-end','url(#arr)');
+  gE.appendChild(p); e.path = p;
+  const g = document.createElementNS(NS,'g'); g.setAttribute('class','dotg'); gD.appendChild(g); e.dg = g;
+  const col = e.kind === 'loop' ? 'var(--k-people)' : `var(--k-${KINDS[byId[e.from].kind] ? byId[e.from].kind : 'process'})`;
+  e.ams = [];
+  for (let k = 0; k < 2; k++) {
+    const c = document.createElementNS(NS,'circle'); c.setAttribute('r', 3.6); c.setAttribute('class','dot'); c.style.fill = col; c.style.color = col;
+    const am = document.createElementNS(NS,'animateMotion'); am.setAttribute('repeatCount','indefinite');
+    const mp = document.createElementNS(NS,'mpath'); mp.setAttribute('href','#p'+i); mp.setAttributeNS('http://www.w3.org/1999/xlink','xlink:href','#p'+i);
+    am.appendChild(mp); c.appendChild(am); g.appendChild(c); e.ams.push(am);
+  }
+  const t = document.createElementNS(NS,'text'); t.setAttribute('class','elabel'); t.setAttribute('text-anchor','middle'); gL.appendChild(t); e.text = t;
+  return e;
+});
+
+function box(n){ return {x:n.x, y:n.y, w:n.el.offsetWidth, h:n.el.offsetHeight}; }
+function pathD(e){
+  const A = box(byId[e.from]), B = box(byId[e.to]);
+  if (e.kind === 'loop') {
+    const ax=A.x+A.w/2, ay=A.y+A.h, bx=B.x+B.w/2, by=B.y+B.h, y=Math.max(ay,by)+70;
+    return `M${ax},${ay} C${ax},${y} ${bx},${y} ${bx},${by+2}`;
+  }
+  const gapR = B.x-(A.x+A.w);
+  if (gapR > 30) { const ax=A.x+A.w, ay=A.y+A.h/2, bx=B.x, by=B.y+B.h/2, c=Math.max(50,gapR*.5); return `M${ax},${ay} C${ax+c},${ay} ${bx-c},${by} ${bx-2},${by}`; }
+  if (B.y > A.y + A.h) { const ax=A.x+A.w/2, ay=A.y+A.h, bx=B.x+B.w/2, by=B.y, c=Math.max(30,(by-ay)*.5); return `M${ax},${ay} C${ax},${ay+c} ${bx},${by-c} ${bx},${by-2}`; }
+  const ax=A.x+A.w/2, ay=A.y, bx=B.x+B.w/2, by=B.y+B.h, c=Math.max(30,(ay-by)*.5);
+  return `M${ax},${ay} C${ax},${ay-c} ${bx},${by+c} ${bx},${by+2}`;
+}
+function layoutEdges(){
+  E.forEach(e => {
+    e.path.setAttribute('d', pathD(e));
+    const L = e.path.getTotalLength(), dur = Math.max(2.2, L/150).toFixed(1) + 's';
+    e.ams.forEach((am,k) => { if (am.getAttribute('dur') !== dur) { am.setAttribute('dur', dur); am.setAttribute('begin', (-(k*parseFloat(dur)/2) - e.i*.37).toFixed(2)+'s'); } });
+    const lab = isTech() ? (e.tech_label || e.label || '') : (e.label || '');
+    e.text.textContent = lab;
+    if (lab) { const m = e.path.getPointAtLength(L/2); e.text.setAttribute('x', m.x); e.text.setAttribute('y', m.y - 8); }
+  });
+}
+
+/* ---------- view (business / technical) ---------- */
+function renderView(){
+  document.body.classList.toggle('v-technical', isTech());
+  document.body.classList.toggle('v-business', !isTech());
+  $('vBiz').setAttribute('aria-pressed', String(!isTech()));
+  $('vTech').setAttribute('aria-pressed', String(isTech()));
+  $('viewNote').textContent = isTech() ? 'Components, tables and IDs from the TSD. Switch to Business view for plain words.' : 'Plain words. Switch to Technical view for components and IDs.';
+  stages.forEach((s, i) => { s.el.innerHTML = `<span><i>${i+1}</i>${esc(isTech() ? (s.tech || s.name) : s.name)}</span>`; });
+  NODES.forEach(n => { n.el.innerHTML = nodeHTML(n); n.el.setAttribute('aria-label', (isTech() ? (n.tech_title || n.title) : n.title) + ': details'); });
+  $('legend').innerHTML = Object.entries(KINDS).filter(([k]) => NODES.some(n => n.kind === k))
+    .map(([k,v]) => `<span><b style="background:var(--k-${k})"></b>${esc(isTech() ? v.tech : v.biz)}</span>`).join('');
+  layoutEdges();
+  if (openId) openDrawer(openId);
+  if (cur >= 0) show(cur, true);
+}
+$('vBiz').onclick = () => { view = 'business'; try{localStorage.setItem(KEY+'-view',view);}catch(e){} renderView(); };
+$('vTech').onclick = () => { view = 'technical'; try{localStorage.setItem(KEY+'-view',view);}catch(e){} renderView(); };
+
+/* ---------- phase filter ---------- */
+function renderPhases(){
+  if (!phases.length) { $('phasebar').hidden = true; return; }
+  $('phasebar').innerHTML = '<span>After phase:</span>' + ['All', ...phases.map(p => p.short || p.id)]
+    .map((t,i) => `<button type="button" data-i="${i-1}" aria-pressed="${i-1 === phaseSel}">${esc(t)}</button>`).join('');
+  $('phasebar').querySelectorAll('button').forEach(b => b.onclick = () => { phaseSel = +b.dataset.i; applyPhase(); renderPhases(); });
+}
+function applyPhase(){
+  NODES.forEach(n => { const pi = n.phase != null && phaseIdx[n.phase] != null ? phaseIdx[n.phase] : -1;
+    n.el.classList.toggle('is-later', phaseSel >= 0 && pi > phaseSel); });
+}
+
+/* ---------- camera ---------- */
+let cam = {x:0, y:0, s:.6};
+const apply = () => { world.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.s})`; };
+function bounds(ids){
+  let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;
+  (ids || NODES.map(n=>n.id)).forEach(id => { const b = box(byId[id]); x1=Math.min(x1,b.x); y1=Math.min(y1,b.y); x2=Math.max(x2,b.x+b.w); y2=Math.max(y2,b.y+b.h); });
+  if (!ids) { y1 -= 50; y2 += 90; x1 -= 20; x2 += 20; }
+  return {x1,y1,x2,y2};
+}
+function fit(ids, glide, padBottom){
+  const b = bounds(ids), Wv = vp.clientWidth, Hv = vp.clientHeight - (padBottom||0), pad = ids ? 80 : 24;
+  const s = Math.min(ids ? 1.1 : 1, (Wv-pad*2)/(b.x2-b.x1), (Hv-pad*2)/(b.y2-b.y1));
+  cam.s = Math.max(.18, s); cam.x = (Wv-(b.x2-b.x1)*cam.s)/2 - b.x1*cam.s; cam.y = (Hv-(b.y2-b.y1)*cam.s)/2 - b.y1*cam.s;
+  if (glide) { world.classList.add('glide'); clearTimeout(fit._t); fit._t = setTimeout(()=>world.classList.remove('glide'), 950); }
+  apply();
+}
+function zoomAt(f,cx,cy){ const ns=Math.min(2.4,Math.max(.15,cam.s*f)); cam.x=cx-(cx-cam.x)*(ns/cam.s); cam.y=cy-(cy-cam.y)*(ns/cam.s); cam.s=ns; apply(); }
+vp.addEventListener('wheel', ev => { ev.preventDefault(); const r = vp.getBoundingClientRect(); zoomAt(ev.deltaY<0?1.12:1/1.12, ev.clientX-r.left, ev.clientY-r.top); }, {passive:false});
+$('zin').onclick = () => zoomAt(1.2, vp.clientWidth/2, vp.clientHeight/2);
+$('zout').onclick = () => zoomAt(1/1.2, vp.clientWidth/2, vp.clientHeight/2);
+
+let drag = null;
+vp.addEventListener('pointerdown', ev => {
+  if (ev.target.closest('.zoomctl,.caption')) return;
+  const el = ev.target.closest('.node'), n = el && NODES.find(q => q.el === el);
+  drag = {n, sx:ev.clientX, sy:ev.clientY, ox:n?n.x:cam.x, oy:n?n.y:cam.y, moved:false, id:ev.pointerId};
+  vp.setPointerCapture(ev.pointerId); if (!n) vp.classList.add('panning');
+});
+vp.addEventListener('pointermove', ev => {
+  if (!drag || ev.pointerId !== drag.id) return;
+  const dx = ev.clientX-drag.sx, dy = ev.clientY-drag.sy;
+  if (Math.abs(dx)+Math.abs(dy) > 4) drag.moved = true;
+  if (!drag.moved) return;
+  if (drag.n) { drag.n.el.classList.add('dragging'); drag.n.x = drag.ox+dx/cam.s; drag.n.y = drag.oy+dy/cam.s; drag.n.el.style.left = drag.n.x+'px'; drag.n.el.style.top = drag.n.y+'px'; layoutEdges(); savePos(); }
+  else { cam.x = drag.ox+dx; cam.y = drag.oy+dy; apply(); }
+});
+function endDrag(){ if (!drag) return; vp.classList.remove('panning'); if (drag.n) { drag.n.el.classList.remove('dragging'); if (!drag.moved) openDrawer(drag.n.id); } drag = null; }
+vp.addEventListener('pointerup', endDrag); vp.addEventListener('pointercancel', endDrag);
+NODES.forEach(n => n.el.addEventListener('keydown', ev => { if (ev.key==='Enter'||ev.key===' ') { ev.preventDefault(); openDrawer(n.id); } }));
+
+function savePos(){ try { localStorage.setItem(KEY+'-pos', JSON.stringify(Object.fromEntries(NODES.map(n=>[n.id,[n.x,n.y]])))); } catch(e){} }
+function loadPos(){ try { const s = JSON.parse(localStorage.getItem(KEY+'-pos')||'null'); if (s) NODES.forEach(n => { if (s[n.id]) { n.x=s[n.id][0]; n.y=s[n.id][1]; n.el.style.left=n.x+'px'; n.el.style.top=n.y+'px'; } }); } catch(e){} }
+$('btnReset').onclick = () => { NODES.forEach(n => { n.x=n.hx; n.y=n.hy; n.el.style.left=n.x+'px'; n.el.style.top=n.y+'px'; }); try{localStorage.removeItem(KEY+'-pos');}catch(e){} layoutEdges(); fit(null,true); };
+$('btnFit').onclick = () => fit(null, true);
+$('btnFull').onclick = () => { const el = document.querySelector('.stage'); try { if (document.fullscreenElement) document.exitFullscreen(); else el.requestFullscreen().catch(()=>{}); } catch(e){} };
+document.addEventListener('fullscreenchange', () => { const fs = !!document.fullscreenElement; vp.style.height = fs ? 'calc(100vh - 110px)' : ''; document.querySelector('.stage').style.background = fs ? 'var(--ink)' : ''; setTimeout(() => fit(cur>=0 ? STEPS[cur].nodes : null, true, cur>=0 ? 150 : 0), 60); });
+$('btnTheme').onclick = () => { const dark = document.documentElement.dataset.theme !== 'dark'; document.documentElement.dataset.theme = dark ? 'dark' : ''; $('btnTheme').textContent = dark ? 'Light mode' : 'Dark mode'; };
+
+/* ---------- drawer ---------- */
+const drawer = $('drawer'), scrim = $('scrim');
+let openId = null; const ORDER = NODES.map(n => n.id);
+function list(items){ return items && items.length ? `<ul>${items.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>` : ''; }
+function openDrawer(id){
+  const n = byId[id], k = KINDS[n.kind] || KINDS.process; openId = id;
+  drawer.className = 'drawer on k-' + (KINDS[n.kind] ? n.kind : 'process'); drawer.setAttribute('aria-hidden','false');
+  $('drIco').className = 'ico'; $('drIco').innerHTML = k.icon;
+  const st = stages[stageIdx[n.stage]], ph = n.phase && phaseIdx[n.phase] != null ? phases[phaseIdx[n.phase]] : null;
+  $('drChip').textContent = [isTech() ? k.tech : k.biz, st ? (stageIdx[n.stage]+1) + ' · ' + (isTech() ? (st.tech || st.name) : st.name) : '', ph ? (ph.short || ph.id) : ''].filter(Boolean).join(' · ');
+  $('drTitle').textContent = isTech() ? (n.tech_title || n.title) : n.title;
+  $('drSub').textContent = isTech() ? (n.tech_sub || n.sub || '') : (n.sub || '');
+  let h = '';
+  if (n.what) h += `<h4>What happens</h4><p>${esc(n.what)}</p>`;
+  if (n.why) h += `<h4>Why it matters</h4><p>${esc(n.why)}</p>`;
+  const scr = (n.screens || []).map(s => screens[s]).filter(Boolean);
+  if (scr.length) h += `<h4>Screens</h4><ul>${scr.map(s => `<li><b>${esc(s.name)}</b>${s.purpose ? ' — ' + esc(s.purpose) : ''}${isTech() ? ` <code>${esc(s.id)}</code>` : ''}</li>`).join('')}</ul>`;
+  const ins = E.filter(e => e.to === id).map(e => byId[e.from]), outs = E.filter(e => e.from === id).map(e => byId[e.to]);
+  const nm = q => esc(isTech() ? (q.tech_title || q.title) : q.title);
+  if (ins.length || outs.length) h += `<h4>Connected to</h4><div class="links">${ins.length ? 'Comes from: ' + ins.map(q => `<button type="button" data-go="${esc(q.id)}">${nm(q)}</button>`).join(', ') + '<br>' : ''}${outs.length ? 'Leads to: ' + outs.map(q => `<button type="button" data-go="${esc(q.id)}">${nm(q)}</button>`).join(', ') : ''}</div>`;
+  const tech = (n.tech && n.tech.length) || (n.refs && n.refs.length);
+  if (tech) {
+    const inner = list(n.tech) + (n.refs && n.refs.length ? `<div class="pillrow">${n.refs.map(r => `<span>${esc(r)}</span>`).join('')}</div>` : '');
+    h += `<details ${isTech() ? 'open' : ''}><summary>Technical detail</summary>${inner}</details>`;
+  }
+  $('drBody').innerHTML = h; $('drBody').scrollTop = 0;
+  $('drBody').querySelectorAll('[data-go]').forEach(b => b.onclick = () => openDrawer(b.dataset.go));
+  scrim.classList.add('on'); $('drClose').focus({preventScroll:true});
+}
+function closeDrawer(){ drawer.classList.remove('on'); drawer.setAttribute('aria-hidden','true'); scrim.classList.remove('on'); if (openId) byId[openId].el.focus({preventScroll:true}); openId = null; }
+$('drClose').onclick = closeDrawer; scrim.onclick = closeDrawer;
+$('drPrev').onclick = () => openDrawer(ORDER[(ORDER.indexOf(openId)-1+ORDER.length)%ORDER.length]);
+$('drNext').onclick = () => openDrawer(ORDER[(ORDER.indexOf(openId)+1)%ORDER.length]);
+
+/* ---------- walkthrough ---------- */
+const STEPS = (D.steps || []).map(s => Object.assign({}, s, {nodes:(s.nodes||[]).filter(id => byId[id])})).filter(s => s.nodes.length);
+let cur = -1, auto = null; const cap = $('caption');
+function show(i, keepCam){
+  cur = (i + STEPS.length) % STEPS.length; const st = STEPS[cur], set = new Set(st.nodes);
+  world.classList.add('dimmed');
+  NODES.forEach(n => n.el.classList.toggle('lit', set.has(n.id)));
+  E.forEach(e => { const l = set.has(e.from) && set.has(e.to); e.path.classList.toggle('lit', l); e.dg.classList.toggle('lit', l); e.text.classList.toggle('lit', l); });
+  cap.hidden = false;
+  $('capNo').textContent = `Step ${cur+1} of ${STEPS.length}`;
+  $('capTitle').textContent = st.title || '';
+  $('capText').textContent = st.text || '';
+  $('capTech').hidden = !(isTech() && st.tech); $('capTech').textContent = st.tech || '';
+  $('capBar').style.width = ((cur+1)/STEPS.length*100) + '%';
+  if (!keepCam) fit(st.nodes, true, cap.offsetHeight + 24);
+}
+function stopAuto(){ clearInterval(auto); auto = null; $('capAuto').textContent = 'Auto-play'; }
+function stop(){ cur = -1; stopAuto(); cap.hidden = true; world.classList.remove('dimmed'); NODES.forEach(n => n.el.classList.remove('lit')); E.forEach(e => { e.path.classList.remove('lit'); e.dg.classList.remove('lit'); e.text.classList.remove('lit'); }); fit(null, true); }
+$('btnPlay').onclick = () => { if (!STEPS.length) return; vp.scrollIntoView({behavior:'smooth', block:'center'}); show(0); };
+$('capNext').onclick = () => { stopAuto(); show(cur+1); };
+$('capPrev').onclick = () => { stopAuto(); show(cur-1); };
+$('capStop').onclick = stop;
+$('capOpen').onclick = () => openDrawer(STEPS[cur].nodes[STEPS[cur].nodes.length - 1]);
+$('capAuto').onclick = () => { if (auto) { stopAuto(); return; } $('capAuto').textContent = 'Pause'; auto = setInterval(() => { if (cur >= STEPS.length-1) { stopAuto(); return; } show(cur+1); }, 6000); };
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'Escape') { if (openId) closeDrawer(); else if (cur >= 0) stop(); return; }
+  if (openId || cur < 0) return;
+  if (ev.key === 'ArrowRight') { stopAuto(); show(cur+1); }
+  if (ev.key === 'ArrowLeft') { stopAuto(); show(cur-1); }
+});
+
+/* ---------- sections below ---------- */
+const S = D.summary || {};
+$('kpis').innerHTML = (D.kpis || []).map(k => `<div class="box kpi"><div class="v">${esc(k.value)}</div><div class="l">${esc(k.label)}</div></div>`).join('');
+$('kpis').hidden = !(D.kpis || []).length;
+$('sProblem').textContent = S.problem || '';
+$('sOutcome').textContent = S.outcome || '';
+$('sUsers').innerHTML = (S.users || []).map(u => `<li><b>${esc(u.role)}</b>${u.need ? ' — ' + esc(u.need) : ''}</li>`).join('');
+$('phaseCards').innerHTML = phases.map(p => `<div class="box phase"><div class="tag">${esc(p.short || p.id)}</div><h3>${esc(p.name)}</h3><p>${esc(p.goal || '')}</p>${list(p.items)}</div>`).join('');
+$('phases').hidden = !phases.length;
+if ((D.never || []).length) { $('never').hidden = false; $('neverList').innerHTML = D.never.map(t => `<li>${esc(t)}</li>`).join(''); }
+const DEC = D.decisions || [];
+let decSel = 'All';
+function renderDecisions(){
+  const owners = ['All', ...Array.from(new Set(DEC.map(d => d.owner).filter(Boolean)))];
+  $('decFilters').innerHTML = owners.map(o => `<button type="button" aria-pressed="${o === decSel}" data-o="${esc(o)}">${esc(o)}</button>`).join('');
+  $('decFilters').querySelectorAll('button').forEach(b => b.onclick = () => { decSel = b.dataset.o; renderDecisions(); });
+  const rows = DEC.filter(d => decSel === 'All' || d.owner === decSel);
+  $('decTable').innerHTML = '<tr><th>Decision</th><th>What the design assumes</th><th>Who confirms</th><th class="tcol">Ref</th></tr>'
+    + rows.map(d => `<tr><td>${esc(d.question)}</td><td>${esc(d.proposal)}</td><td><span class="owner">${esc(d.owner || '')}</span></td><td class="tcol"><code>${esc(d.ref || '')}</code></td></tr>`).join('');
+}
+if (DEC.length) { $('decisions').hidden = false; renderDecisions(); }
+const GLO = D.glossary || [];
+if (GLO.length) {
+  $('glossary').hidden = false;
+  $('gloTable').innerHTML = '<tr><th>Business word</th><th>Meaning</th><th>Technical name</th></tr>'
+    + GLO.map(g => `<tr><td><b>${esc(g.term)}</b></td><td>${esc(g.meaning)}</td><td><code>${esc(g.tech || '')}</code></td></tr>`).join('');
+}
+$('foot').textContent = [D.org || 'ASM', 'Status ' + (D.status || 'Draft'), 'Generated by the Dev Agent Planner from plan/design_flow.json' + (D.generated ? ' on ' + D.generated : ''), 'Source of truth: plan/TSD.md'].join(' · ');
+
+/* ---------- start ---------- */
+renderView(); renderPhases(); loadPos(); layoutEdges();
+requestAnimationFrame(() => { layoutEdges(); fit(null, false); });
+window.addEventListener('resize', () => { if (cur < 0) fit(null, false); });
+})();
+</script>
+</body>
+</html>
+
+
