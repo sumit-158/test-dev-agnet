@@ -5,8 +5,8 @@
 | Feature set | v2 — PoC: ME review app |
 | TSD version | TSD-EO-DISPOSITION-POC v1.0 |
 | Source PRD(s) | PRD-001 A.2, A.6, A.8 (Worklist, Part review), A.9 |
-| Status | Draft |
-| Approved by / date | |
+| Status | Approved |
+| Approved by / date | Sumit/08-12-2026 |
 | Depends on sets | v1 merged |
 | Context library version | 2026.12.02-1 |
 
