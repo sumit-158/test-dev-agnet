@@ -1,10 +1,11 @@
 import { AlertTriangle, CheckCircle2, Circle, XCircle } from "lucide-react";
+import type { ReactNode } from "react";
 
 type Tone = "ok" | "warn" | "err" | "mute";
 
 interface ChipProps {
   tone: Tone;
-  children?: unknown;
+  children: ReactNode;
 }
 
 const TONES = {

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { NavLink } from "react-router-dom";
 
 import type { Me } from "../types";
@@ -11,7 +12,7 @@ const TABS = [
 
 interface AppShellProps {
   me: Me;
-  children?: unknown;
+  children: ReactNode;
 }
 
 /** The layout of every screen: header with the tabs and the user, then the page. */

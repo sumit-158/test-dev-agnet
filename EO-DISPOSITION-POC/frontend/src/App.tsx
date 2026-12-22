@@ -21,8 +21,8 @@ function Placeholder({ title }: { title: string }) {
 
 /** Entry of the app: finds out who the user is, then shows the screens or the reason why not. */
 export function App() {
-  const [attempt, setAttempt]: [number, (attempt: number) => void] = useState(0);
-  const [user, setUser]: [UserState, (user: UserState) => void] = useState({ step: "loading" });
+  const [attempt, setAttempt] = useState(0);
+  const [user, setUser] = useState<UserState>({ step: "loading" });
 
   useEffect(() => {
     let isCurrent = true;

@@ -6,8 +6,6 @@
     "moduleResolution": "bundler",
     "jsx": "react-jsx",
     "strict": true,
-    // React has no bundled types and @types/react is not an allowed library (TSD section 3).
-    "noImplicitAny": false,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "isolatedModules": true,
