@@ -31,6 +31,41 @@ export interface Me {
   can_see_prices: boolean;
 }
 
+/** Answer of API-02, the totals of the whole worklist. The four routes come in the fixed order. */
+export interface WorklistSummary {
+  parts_total: number;
+  excess_eur_total: number;
+  reviewed_parts: number;
+  routes: { route: Route; parts: number; excess_eur: number }[];
+  sources: { name: string; date: string }[];
+}
+
+/** One part of API-03. `bu_agrees` is null when the BU label is not decided. */
+export interface WorklistItem {
+  plant: string;
+  material: string;
+  material_desc: string | null;
+  stock_qty: number;
+  excess_value_eur: number;
+  recommended_route: Route;
+  rework_possible: boolean;
+  sell_back_possible: boolean;
+  keep_possible: boolean;
+  scrap_possible: boolean;
+  bu_disposition: string | null;
+  bu_agrees: boolean | null;
+  review_status: ReviewStatus;
+  has_data_gap: boolean;
+}
+
+/** Answer of API-03. `total` counts all parts that match the filters, not only this page. */
+export interface WorklistPage {
+  total: number;
+  page: number;
+  page_size: number;
+  items: WorklistItem[];
+}
+
 const NOT_AVAILABLE = "n/a";
 const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
 

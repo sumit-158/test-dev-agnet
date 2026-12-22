@@ -5,6 +5,7 @@ import { type ApiError, getJson } from "./api";
 import { AccessDenied } from "./components/AccessDenied";
 import { AppShell } from "./components/AppShell";
 import { Skeleton } from "./components/Skeleton";
+import { WorklistPage } from "./pages/WorklistPage";
 import type { Me } from "./types";
 
 type UserState =
@@ -68,7 +69,7 @@ export function App() {
     <BrowserRouter future={ROUTER_FUTURE}>
       <AppShell me={user.me}>
         <Routes>
-          <Route path="/" element={<Placeholder title="Worklist" />} />
+          <Route path="/" element={<WorklistPage />} />
           <Route path="/parts/:plant/:material" element={<Placeholder title="Part review" />} />
           <Route path="/progress" element={<Placeholder title="Progress" />} />
         </Routes>

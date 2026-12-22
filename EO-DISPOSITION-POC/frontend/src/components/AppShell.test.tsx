@@ -23,13 +23,20 @@ const USER_ME: Me = {
 const NO_ROLE_DETAIL =
   "You do not have access to this app. Ask the app owner to add you to a role group.";
 
+/** Answer only the call for the user; the requests of the page behind it stay open. */
+function mockMe(answer: () => Promise<Me>) {
+  getJsonMock.mockImplementation((path) =>
+    path === "/api/me" ? answer() : new Promise(() => {}),
+  );
+}
+
 beforeEach(() => {
   getJsonMock.mockReset();
   window.history.replaceState(null, "", "/");
 });
 
 test("AppShell: shows tabs and email", async () => {
-  getJsonMock.mockResolvedValue(USER_ME);
+  mockMe(async () => USER_ME);
   render(<App />);
 
   expect(await screen.findByText("me.test@example.com")).toBeTruthy();
@@ -76,8 +83,10 @@ test("edge: grey bars show while the user is loading", () => {
 });
 
 test("edge: another error offers a retry that repeats the call", async () => {
-  getJsonMock.mockRejectedValueOnce(new ApiError(503, "The data could not be read. Try again."));
-  getJsonMock.mockResolvedValueOnce(USER_ME);
+  const answer = vi.fn<() => Promise<Me>>();
+  answer.mockRejectedValueOnce(new ApiError(503, "The data could not be read. Try again."));
+  answer.mockResolvedValueOnce(USER_ME);
+  mockMe(answer);
   render(<App />);
 
   expect(await screen.findByText("The data could not be read. Try again.")).toBeTruthy();
@@ -86,11 +95,11 @@ test("edge: another error offers a retry that repeats the call", async () => {
 
   expect(await screen.findByText("me.test@example.com")).toBeTruthy();
   expect(screen.queryByText("The data could not be read. Try again.")).toBeNull();
-  expect(getJsonMock).toHaveBeenCalledTimes(2);
+  expect(getJsonMock.mock.calls.filter(([path]) => path === "/api/me")).toHaveLength(2);
 });
 
 test("edge: only the open tab is marked as the current page", async () => {
-  getJsonMock.mockResolvedValue(USER_ME);
+  mockMe(async () => USER_ME);
   render(<App />);
 
   const worklist: HTMLElement = await screen.findByRole("link", { name: "Worklist" });
@@ -114,7 +123,7 @@ test("edge: a part address opens the part review", async () => {
 
 test("edge: a long email is cut and keeps its full text in the title", async () => {
   const email = `${"a".repeat(48)}@example.com`;
-  getJsonMock.mockResolvedValue({ ...USER_ME, email });
+  mockMe(async () => ({ ...USER_ME, email }));
   render(<App />);
 
   const label: HTMLElement = await screen.findByText(email);
