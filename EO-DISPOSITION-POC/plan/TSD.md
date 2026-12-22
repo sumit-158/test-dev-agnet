@@ -6,7 +6,7 @@
 | Version | 1.0 |
 | Status | Draft |
 | Source PRD(s) | PRD-001 v3.1 (Addendum A, PoC scope, 2026-12-02) |
-| Approved by / date | — / — |
+| Approved by / date | Sumit / 22-12-2026 |
 | Planner model | databricks-claude-sonnet-5-5 |
 | Context library version | 2026.12.02-1 |
 | Feature sets | v1 … v3 (see §14) |
