@@ -1,0 +1,62 @@
+# JOB-01: prepares the disposition data once a day and ends with the data-contract test.
+# The tasks have no cluster settings, so they run on serverless compute (D-20).
+resources:
+  jobs:
+    eo_poc_prepare_daily:
+      name: eo_poc_prepare_daily
+      tags:
+        project_id: EO-DISPOSITION-POC
+      schedule:
+        quartz_cron_expression: "0 30 6 * * ?"
+        timezone_id: "Asia/Singapore"
+        pause_status: UNPAUSED
+      max_concurrent_runs: 1
+      run_as:
+        service_principal_name: ${var.job_sp}
+      email_notifications:
+        on_failure:
+          - ${var.alert_email}
+      # Passed to every notebook as widgets.
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: schema_poc
+          default: ${var.schema_poc}
+        - name: schema_silver
+          default: ${var.schema_silver}
+        - name: schema_gold
+          default: ${var.schema_gold}
+      tasks:
+        - task_key: prepare_scope
+          notebook_task:
+            notebook_path: ../pipelines/notebooks/nb_02_prepare_scope.py
+          max_retries: 1
+          timeout_seconds: 3600
+        - task_key: prepare_bom
+          depends_on:
+            - task_key: prepare_scope
+          notebook_task:
+            notebook_path: ../pipelines/notebooks/nb_03_prepare_bom.py
+          max_retries: 1
+          timeout_seconds: 3600
+        - task_key: prepare_recommendation
+          depends_on:
+            - task_key: prepare_bom
+          notebook_task:
+            notebook_path: ../pipelines/notebooks/nb_04_prepare_recommendation.py
+          max_retries: 1
+          timeout_seconds: 3600
+        - task_key: create_gold_views
+          depends_on:
+            - task_key: prepare_recommendation
+          notebook_task:
+            notebook_path: ../pipelines/notebooks/nb_05_create_gold_views.py
+          max_retries: 1
+          timeout_seconds: 3600
+        - task_key: test_data_contract
+          depends_on:
+            - task_key: create_gold_views
+          notebook_task:
+            notebook_path: ../pipelines/notebooks/nb_01_test_data_contract.py
+          max_retries: 1
+          timeout_seconds: 3600
