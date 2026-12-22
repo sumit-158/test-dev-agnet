@@ -6,7 +6,7 @@
 | TSD version | TSD-EO-DISPOSITION-POC v1.0 |
 | Context library version | 2026.12.02-1 |
 | Source PRD(s) | PRD-001 v3.1 A.1, A.2, A.6, A.8, A.9 |
-| Status | Draft |
+| Status | Approved |
 | Approved by / date | Sumit / 22-12-2026 |
 | Depends on sets | v1 merged |
 
