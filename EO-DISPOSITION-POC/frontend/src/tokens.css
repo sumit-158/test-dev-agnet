@@ -1,0 +1,71 @@
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/jetbrains-mono/400.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* The only place with colour values. Everything else uses the variables or the asm.* classes. */
+:root {
+  --asm-ink: #1A1F36;
+  --asm-navy: #003B5C;
+  --asm-blue: #0E5CAD;
+  --asm-cyan: #00B4D8;
+  --asm-mist: #E6EEF5;
+  --asm-paper: #F7F9FC;
+  --asm-line: #D7DEE8;
+  --asm-muted: #6B7280;
+  --asm-ok: #10B981;
+  --asm-warn: #F59E0B;
+  --asm-err: #EF4444;
+}
+
+@layer base {
+  body {
+    @apply bg-asm-paper font-sans text-sm text-asm-ink;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The white gap keeps the blue ring visible on the navy header. */
+  :focus-visible {
+    outline: 3px solid var(--asm-blue);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px white;
+  }
+}
+
+/* The status colours are too light for text, so they only colour the icon, border and fill. */
+@layer components {
+  .chip-ok {
+    --tone: var(--asm-ok);
+  }
+
+  .chip-warn {
+    --tone: var(--asm-warn);
+  }
+
+  .chip-err {
+    --tone: var(--asm-err);
+  }
+
+  .chip-mute {
+    --tone: var(--asm-muted);
+  }
+
+  .chip-ok,
+  .chip-warn,
+  .chip-err,
+  .chip-mute {
+    background: color-mix(in srgb, var(--tone) 12%, white);
+    border-color: color-mix(in srgb, var(--tone) 40%, white);
+  }
+
+  .chip-ok svg,
+  .chip-warn svg,
+  .chip-err svg,
+  .chip-mute svg {
+    color: var(--tone);
+  }
+}
