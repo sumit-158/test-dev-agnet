@@ -115,10 +115,11 @@ test("edge: only the open tab is marked as the current page", async () => {
 
 test("edge: a part address opens the part review", async () => {
   window.history.replaceState(null, "", "/parts/8200/1300-337-01");
-  getJsonMock.mockResolvedValue(USER_ME);
+  mockMe(async () => USER_ME);
   render(<App />);
 
-  expect(await screen.findByText("Part review")).toBeTruthy();
+  await screen.findByText("me.test@example.com");
+  expect(getJsonMock).toHaveBeenCalledWith("/api/parts/8200/1300-337-01");
 });
 
 test("edge: a long email is cut and keeps its full text in the title", async () => {

@@ -5,6 +5,7 @@ import { type ApiError, getJson } from "./api";
 import { AccessDenied } from "./components/AccessDenied";
 import { AppShell } from "./components/AppShell";
 import { Skeleton } from "./components/Skeleton";
+import { PartReviewPage } from "./pages/PartReviewPage";
 import { WorklistPage } from "./pages/WorklistPage";
 import type { Me } from "./types";
 
@@ -70,7 +71,7 @@ export function App() {
       <AppShell me={user.me}>
         <Routes>
           <Route path="/" element={<WorklistPage />} />
-          <Route path="/parts/:plant/:material" element={<Placeholder title="Part review" />} />
+          <Route path="/parts/:plant/:material" element={<PartReviewPage me={user.me} />} />
           <Route path="/progress" element={<Placeholder title="Progress" />} />
         </Routes>
       </AppShell>
