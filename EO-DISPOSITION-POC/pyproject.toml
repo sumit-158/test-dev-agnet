@@ -3,9 +3,21 @@ name = "eo-disposition-poc"
 version = "0.1.0"
 description = "Risk Inventory Disposition Intelligence Platform, proof of concept"
 requires-python = ">=3.11"
+dependencies = [
+    "fastapi==0.115.*",
+    "uvicorn==0.32.*",
+    "pydantic==2.9.*",
+    "databricks-sdk==0.40.*",
+    "databricks-sql-connector==3.5.*",
+]
 
 [tool.ruff]
 line-length = 100
 target-version = "py311"
 # Databricks defines these two names in every notebook.
 builtins = ["dbutils", "spark"]
+
+[tool.pytest.ini_options]
+# Tests are started from this folder and import the package `backend`.
+pythonpath = ["."]
+markers = ["integration"]
