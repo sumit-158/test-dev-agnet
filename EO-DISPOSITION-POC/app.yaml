@@ -1,0 +1,29 @@
+command: ["uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+env:
+  - name: CATALOG
+    value: sandbox_others
+  - name: SCHEMA_POC
+    value: eo_disposition_poc
+  - name: SCHEMA_SILVER
+    value: eo_disposition_silver
+  - name: SCHEMA_GOLD
+    value: eo_disposition_gold
+  # The SQL warehouse resource of the app.
+  - name: WAREHOUSE_ID
+    valueFrom: sql-warehouse
+  # users means every signed-in user of the workspace, so everybody may use the app for now.
+  - name: ME_GROUP
+    value: users
+  - name: IC_GROUP
+    value: users
+  # Never set this to users: the prices are only for the members of a real group.
+  # The group does not exist yet, so nobody sees a contract price.
+  # It needs the approval of the Security Office (BR-09, D-05).
+  - name: PRICE_VIEWER_GROUP
+    value: eo_poc_price_viewers
+  - name: DISPLAY_TIMEZONE
+    value: Asia/Singapore
+  # Quoted: without quotes YAML reads a date, not a text.
+  - name: MB51_WINDOW_END
+    value: "2026-05-01"

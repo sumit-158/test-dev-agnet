@@ -1,0 +1,18 @@
+# APP-01: the web app for Manufacturing Engineers (MEs) and Inventory Control (IC).
+resources:
+  apps:
+    eo_disposition_app:
+      name: eo-disposition-poc
+      description: Risk inventory disposition PoC for MEs and IC
+      # The project root, relative to this file: app.yaml and requirements.txt are there.
+      source_code_path: ..
+      resources:
+        # app.yaml reads WAREHOUSE_ID from this name.
+        - name: sql-warehouse
+          sql_warehouse:
+            id: ${var.warehouse_id}
+            permission: CAN_USE
+      # Every workspace user is in the built-in group users, so everybody can open the app for now.
+      permissions:
+        - group_name: users
+          level: CAN_USE

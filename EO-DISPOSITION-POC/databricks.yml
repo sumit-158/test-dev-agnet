@@ -1,0 +1,46 @@
+bundle:
+  name: eo-disposition-poc
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Unity Catalog catalog that holds the three schemas
+    default: sandbox_others
+  schema_poc:
+    description: Schema of the source tables and the ME decisions
+    default: eo_disposition_poc
+  schema_silver:
+    description: Schema of the prepared silver tables
+    default: eo_disposition_silver
+  schema_gold:
+    description: Schema of the gold tables and views
+    default: eo_disposition_gold
+  warehouse_id:
+    description: ID of the SQL warehouse the app queries
+  alert_email:
+    description: Address that receives the email when the daily job fails
+  workspace_host:
+    description: >-
+      Workspace URL passed by the planned deploy commands. Not used by the target, because the CLI
+      does not resolve variables in workspace.host; the host comes from the CLI login profile or
+      DATABRICKS_HOST.
+
+# Only dev: the PoC has no production access (D-17).
+targets:
+  dev:
+    default: true
+    sync:
+      # The built frontend in backend/static is not in git, so it is included by name.
+      include:
+        - backend/**
+        - app.yaml
+        - requirements.txt
+      # Only what runs is uploaded. pipelines/ stays in the upload because the job runs its notebooks.
+      exclude:
+        # Sources and node_modules: the build output is in backend/static.
+        - frontend/**
+        - plan/**
+        - tests/**
+        - "**/__pycache__/**"
