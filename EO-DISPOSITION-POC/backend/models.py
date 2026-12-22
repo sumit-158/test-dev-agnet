@@ -269,3 +269,47 @@ class ScrapEvidence(BaseModel):
 
 
 Evidence = ReworkEvidence | SellBackEvidence | KeepEvidence | ScrapEvidence
+
+
+# What the ME does with a recommendation. The review status of MODIFIED is CHANGED.
+MeDecision = Literal["ACCEPTED", "MODIFIED", "REJECTED"]
+
+
+class DecisionIn(BaseModel):
+    """API-06: what the ME decided. seen_recommended_route is the recommendation on the screen."""
+
+    me_decision: MeDecision
+    final_route: FinalRoute | None = None
+    selected_candidate_pn: str | None = None
+    comment: str | None = None
+    seen_recommended_route: Route
+
+
+class DecisionSaved(BaseModel):
+    """API-06: the stored decision."""
+
+    decision_id: str
+    review_status: Literal["ACCEPTED", "CHANGED", "REJECTED"]
+    decided_at: str  # UTC, as YYYY-MM-DDTHH:MM:SS with an optional fraction and no zone.
+
+
+class DecisionHistoryItem(BaseModel):
+    """API-07: one decision. final_route is null for a rejection."""
+
+    # The text of a validation error reaches the log, and its input can hold a login or a comment.
+    model_config = ConfigDict(hide_input_in_errors=True)
+
+    decision_id: str
+    decided_at: str  # UTC, in the form of DecisionSaved.
+    decided_by: str
+    me_decision: MeDecision
+    recommended_route: Route
+    final_route: FinalRoute | None
+    selected_candidate_pn: str | None
+    comment: str | None
+
+
+class DecisionHistory(BaseModel):
+    """API-07: the decisions on one part, newest first."""
+
+    items: list[DecisionHistoryItem]
