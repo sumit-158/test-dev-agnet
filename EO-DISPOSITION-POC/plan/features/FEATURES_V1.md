@@ -1,89 +1,78 @@
-# Feature Set v1 — Risk Inventory Disposition Intelligence Platform, PoC (EO-DISPOSITION-POC) — Recommendation engine
+# Feature Set v1 — Risk Inventory Disposition Intelligence Platform, PoC (EO-DISPOSITION-POC) — PoC engine
 
 | Field | Value |
 |---|---|
-| Feature set | v1 — PoC: Recommendation engine |
+| Feature set | v1 — PoC engine |
 | TSD version | TSD-EO-DISPOSITION-POC v1.0 |
-| Source PRD(s) | PRD-001 Addendum A.2 to A.7, A.9 |
-| Status | Approved |
-| Approved by / date | Sumit/08-12-2026  |
-| Depends on sets | — |
 | Context library version | 2026.12.02-1 |
+| Source PRD(s) | PRD-001 v3.1 A.2, A.3, A.4, A.5, A.6, A.9 |
+| Status | Draft |
+| Approved by / date | — / — |
+| Depends on sets | — (first set) |
 
 ## 1. What this feature set delivers
 
-**Goal:** After this set is merged, JOB-01 runs daily and every one of the 963 in-scope parts has a rules-based recommendation, a reason and the evidence for all four routes in gold tables; both worked examples give Rework; the agreement with the BU label is a query result.
+**Goal:** (PoC) Every part in the PoC scope has a rules-based recommendation, reasons and route checks that are rebuilt every day from code in the repository, and both PRD worked examples give the expected result.
 
-**Builds on (already exists before this set):** the source tables and views SRC-01 to SRC-09 and T-11 in `sandbox_others.eo_disposition_poc` (read only).
+**Builds on (already exists before this set):** SRC-01 to SRC-09 (`eo_disposition_poc`), T-12 `disposition_decision` (empty), and the 11 objects T-01 to T-11 that already exist in `eo_disposition_silver` and `eo_disposition_gold` (TSD D-02). v1 does not rename or drop them.
 
-**Adds:** schemas `eo_disposition_silver` and `eo_disposition_gold`; T-01 to T-06, T-10 (tables); T-07, T-08, T-09, T-12 (views); notebooks NB-00 to NB-05; JOB-01; `databricks.yml`.
+**Adds:** notebooks `nb_01` to `nb_05` (module `data_prep`) that reproduce T-01 to T-11 from the sources with `INSERT OVERWRITE` (views: `CREATE VIEW IF NOT EXISTS`), the test notebook that pins their content, and JOB-01 with the bundle files (module `deploy`).
 
 | In scope | Out of scope (later set or never) |
 |---|---|
-| Rules R1 to R4, reasons, route checks, route outcomes, source dates, BU agreement view | Any app code, API or screen (v2) |
-| Daily job and failure email | IC progress figures (v3) |
-| Unit tests of the rule functions | Any model call (never in PoC) |
+| Rules R1 to R4, route checks, source dates, daily job, data-contract tests | The app, any API (v2) |
+| Significance rule of D-04 | IC progress, deployment of the app (v3) |
+| Overwrite of T-01 to T-07 with unchanged names and column order | New tables, renamed columns, a `prod` target |
 
 ## 2. Set exit criteria
 
 | ID | The set is done when… | Checked by |
 |---|---|---|
-| EX-v1-1 | T-05 has 963 rows (729 for plant 8200, 234 for plant 2900), one per part of T-01, each with a non-empty `reason`; T-06 has 8 rows per part (7,704 rows) | SQL in `tests/integration/test_f05_recommendation.py` |
-| EX-v1-2 | Golden examples 1 and 2 (PRD A.4) have `recommended_route = 'REWORK'`; example 1 has targets `1265-550-01` and `1276-172-01` with demand and `1272-083-01` without; example 2 has 5 targets with `reviewed_before = true` and `has_demand = true` | `tests/integration/test_f03_rework_evidence.py`, `test_f05_recommendation.py` |
-| EX-v1-3 | With the default thresholds the route counts are Rework 16, Sell back to CM 30, Keep 369, Scrap 548 (prototype of 2026-12-03; a change needs an explanation in the pull request) | SQL in `test_f05_recommendation.py` |
-| EX-v1-4 | The agreement share of recommendation and BU label is reported from T-12 and pasted in the pull request of v1 / F-07 | query in v1 / F-07 §8 |
-| EX-v1-5 | JOB-01 runs end to end in under 15 minutes, twice in a row with identical row counts, and the notebooks read `v_bom` only with a filter on `top_level_id` or `child_id` | v1 / F-07 §8 and `tests/unit/pipelines/test_f03_bom_filters.py` |
+| EX-v1-1 | All 31 assertions of `nb_01_test_data_contract` pass after JOB-01 ran once from a clean checkout | run of `nb_01_test_data_contract`, output `31 passed, 0 failed` |
+| EX-v1-2 | T-05 has 963 rows with R1 = 16, R2 = 30, R3 = 369, R4 = 548 | assertions a17, a18 |
+| EX-v1-3 | Worked example 1 (`8200|1240-730-01`) and 2 (`8200|1300-337-01`) give Rework with the expected targets | assertions a25 to a27 |
+| EX-v1-4 | `v_bom` is read only with filters; EXPLAIN output is attached to the pull request of v1/F-03 | reviewer check of the pull request |
+| EX-v1-5 | JOB-01 ran on schedule once in dev, took under 30 minutes, and sent no failure email | job run history |
 
 ## 3. Build order
 
 | # | Feature | Title | Module | Depends on / related to | Size | Status | PR |
 |---|---|---|---|---|---|---|---|
-| 1 | v1/F-01 | Create schemas, tables and views | `pipelines` | — | M | To do | |
-| 2 | v1/F-02 | Build the in-scope part table (T-01) | `pipelines` | v1/F-01 | M | To do | |
-| 3 | v1/F-03 | Build the rework evidence (T-02, T-03) | `pipelines` | v1/F-01, v1/F-02 | M | To do | |
-| 4 | v1/F-04 | Build the CM price match (T-04) | `pipelines` | v1/F-01, v1/F-02 | S | To do | |
-| 5 | v1/F-05 | Build the recommendation, checks and source dates (T-05, T-06, T-10) | `pipelines` | v1/F-02, v1/F-03, v1/F-04 | M | To do | |
-| 6 | v1/F-06 | Unit-test the rule functions (NB-05) | `pipelines` | v1/F-02, v1/F-05 | S | To do | |
-| 7 | v1/F-07 | Define JOB-01 and run the golden check | `pipelines` | v1/F-02 … v1/F-06 | S | To do | |
+| 1 | v1/F-01 | Pin the data layer with SQL assertions | `data_prep` | — | M | To do | |
+| 2 | v1/F-02 | Prepare scope parts and CM price match | `data_prep` | v1/F-01 | M | To do | |
+| 3 | v1/F-03 | Prepare BOM components and where-used targets | `data_prep` | v1/F-02 | M | To do | |
+| 4 | v1/F-04 | Apply rules R1 to R4 and write checks | `data_prep` | v1/F-03 | M | To do | |
+| 5 | v1/F-05 | Create the four gold views | `data_prep` | v1/F-04 | S | To do | |
+| 6 | v1/F-06 | Schedule JOB-01 and bundle it | `deploy` | v1/F-05 | S | To do | |
 
 Feature references are written `v{set}/F-{nn}`. Status: To do → In progress → In review → Human testing → Done (Blocked, Dropped). Only a human sets Done.
 
-**Notebook rules for all features of this set (skill `data_engineering` `notebook-style.md`):** cell order = Header, Parameters (variable assignments only), Functions (`fx_` only), Input data validation, Business logic, Main (`fx_main()` is the last cell), no hand-off cell (none of the notebooks starts another). Parameters read job widgets with the defaults below. Engine for every step: Spark SQL through `spark.sql`; plain Python only for parameters, assertions and logging, on at most 963 rows of data. Every table write is `INSERT OVERWRITE` of the full table (the tables hold fewer than 10,000 rows each; full refresh of a small slice, row counts stated per feature). Common parameter values (every notebook defines the ones it uses):
-
-```python
-catalog = dbutils.widgets.get("catalog")            # default "sandbox_others"
-schema_src = dbutils.widgets.get("schema_source")   # default "eo_disposition_poc"
-schema_silver = dbutils.widgets.get("schema_silver")# default "eo_disposition_silver"
-schema_gold = dbutils.widgets.get("schema_gold")    # default "eo_disposition_gold"
-scope_plants = ("8200", "2900")
-min_excess_eur = 10000
-le_snapshot_date = "2026-04-30"
-sd_snapshot_date = "2026-05-01"
-```
+Rules for all notebooks of this set (carried by every feature): file format is Databricks notebook source (`# Databricks notebook source`, cells separated by `# COMMAND ----------`); cell order is header, parameters, functions (`fx_` names only), input validation, business logic, `fx_main`, no hand-off cell; parameters `catalog`, `schema_poc`, `schema_silver`, `schema_gold` are read from job widgets with `dbutils.widgets.get`; every SQL statement is a named Python string run by `spark.sql`; no `SELECT *`; one writer per table.
 
 ---
 
 ## 4. Features
 
-### v1/F-01 — Create schemas, tables and views
+### v1/F-01 — Pin the data layer with SQL assertions
 
 | Field | Value |
 |---|---|
-| Module / layer | `pipelines` — notebook NB-00 (TSD §4, §11.1) |
-| Type | table |
+| Module / layer | `data_prep` — pipelines (TSD §4, §11.1) |
+| Type | test-only notebook |
 | Size | M |
-| Depends on / related to | none; every other feature of v1 depends on it |
-| PRD refs | PRD-001 A.2, A.6, A.7 |
-| TSD refs | §5.1, §5.2 T-01 to T-10, T-12 |
-| Standards applied | BR-11, BR-12 (column semantics), skill:data_engineering §1, §2, §3, §6 (comments, audit columns), skill:data_engineering `references/notebook-style.md` §1 to §3 |
+| Depends on / related to | — (first; it passes on the objects that exist today) |
+| PRD refs | PRD-001 A.4, A.6, A.7 |
+| TSD refs | §5.2 T-01 to T-12, §9 |
+| Standards applied | BR-09, BR-11, BR-12, BR-13, skill:data_engineering §7, references/delivery-specs.md §4, references/notebook-style.md §1 and §4 |
 
 #### 1. Context
-
-All derived data lives in two new schemas. This feature creates them once, with every table, view and column comment, so that the other notebooks only write rows. It also adds the shared fixture for integration tests.
+The data layer already exists but no code or test pins it (TSD D-02, D-03). This notebook is the oracle for F-02 to F-05: it passes today on the existing objects and must pass again after each rebuild. It also holds the three data-quality checks of `delivery-specs.md` §4 and the two worked examples.
 
 #### 2. Related features — context from earlier work
 
-None — this is the first feature. Existing source objects it reads: SRC-01 `le_202604`, SRC-08 `scrap_history`, SRC-09 `consumption_mb51`, T-11 `disposition_decision` (columns `decision_id`, `plant`, `material`, `recommended_disposition`, `recommendation_reason`, `me_decision`, `final_disposition`, `selected_candidate_pn`, `decision_comments`, `decided_by`, `decided_at`).
+| Feature | Set | Relationship | What it built that this feature uses (exact names) | Status |
+|---|---|---|---|---|
+| — | — | none | reads T-01 to T-12 as they exist | — |
 
 **Rules carried over from those features:** None.
 
@@ -91,9 +80,7 @@ None — this is the first feature. Existing source objects it reads: SRC-01 `le
 
 | Action | Path | Purpose |
 |---|---|---|
-| create | `EO-DISPOSITION-POC/pipelines/nb_00_create_objects.py` | NB-00 |
-| create | `EO-DISPOSITION-POC/tests/integration/conftest.py` | fixture `dev_sql` |
-| create | `EO-DISPOSITION-POC/tests/integration/test_f01_objects.py` | tests for this feature |
+| create | `EO-DISPOSITION-POC/pipelines/notebooks/nb_01_test_data_contract.py` | the notebook |
 
 No other files may be created or changed.
 
@@ -101,186 +88,723 @@ No other files may be created or changed.
 
 | Table (TSD §5.2 ID) | Columns read | Columns written | Write mode |
 |---|---|---|---|
-| T-01 to T-06, T-10 | — | all (DDL) | `CREATE TABLE IF NOT EXISTS`, empty |
-| T-07, T-08, T-09, T-12 | source columns in the SQL below | views | `CREATE OR REPLACE VIEW` |
+| T-01 to T-11 | named in the assertions below | — | read only |
+| T-12 | `information_schema.columns` only | — | read only |
+
+**Joins (this feature):** none across tables; each assertion reads one table, except a23 which joins nothing and counts T-08 against T-12 with a scalar subquery.
+
+#### 5. Interfaces
+
+```python
+def fx_assert_sql(name: str, sql: str, expected: str) -> dict:
+    """Run `sql` (one row, one column), compare str(value) with `expected`. Returns {"name", "expected", "actual", "ok"}."""
+def fx_report(results: list[dict]) -> None:
+    """Print one line per assertion and `N passed, M failed`; raise AssertionError when M > 0."""
+```
+
+Cell list: 1 header; 2 parameters (`catalog = dbutils.widgets.get("catalog")`, `schema_poc`, `schema_silver`, `schema_gold` likewise); 3 functions; 4 input validation (`fx_check_tables_exist`: every table T-01 to T-12 exists, else raise); 5 assertions (list `ASSERTIONS` of tuples `(name, sql, expected)`); 6 `fx_main` (run all, report); 7 call `fx_main()`. Hand-off: none.
+
+#### 6. Implementation steps
+
+1. Build `ASSERTIONS` with the 31 entries below. `{S}` = `{catalog}.{schema_silver}`, `{G}` = `{catalog}.{schema_gold}`, `{P}` = `{catalog}.{schema_poc}`. All values are strings compared with `str()`.
+2. `fx_main` runs every assertion, never stops at the first failure, then calls `fx_report`.
+
+| ID | Name | SQL (one value) | Expected |
+|---|---|---|---|
+| a01 | scope_row_count | `SELECT COUNT(*) FROM {S}.scope_part` | `963` |
+| a02 | scope_key_unique | `SELECT COUNT(*) - COUNT(DISTINCT plant, material) FROM {S}.scope_part` | `0` |
+| a03 | scope_key_not_null | `SELECT COUNT_IF(plant IS NULL OR material IS NULL) FROM {S}.scope_part` | `0` |
+| a04 | scope_excess_total | `SELECT CAST(ROUND(SUM(excess_value_eur)) AS BIGINT) FROM {S}.scope_part` | `43456747` |
+| a05 | scope_assemblies | `SELECT COUNT_IF(is_assembly) FROM {S}.scope_part` | `183` |
+| a06 | scope_no_sd_row | `SELECT COUNT_IF(NOT has_sd_row) FROM {S}.scope_part` | `120` |
+| a07 | scope_no_mp_row | `SELECT COUNT_IF(NOT has_material_plant_row) FROM {S}.scope_part` | `18` |
+| a08 | scope_min_excess | `SELECT MIN(excess_value_eur) >= 10000 FROM {S}.scope_part` | `True` |
+| a09 | cm_parts | `SELECT COUNT(DISTINCT material) FROM {S}.cm_price_match` | `31` |
+| a10 | cm_row_unique | `SELECT COUNT(*) - COUNT(DISTINCT material, cm_row_no) FROM {S}.cm_price_match` | `0` |
+| a11 | bom_assemblies | `SELECT COUNT(DISTINCT plant, material) FROM {S}.bom_component` | `161` |
+| a12 | bom_example_counts | `SELECT array_join(transform(array_sort(collect_list(struct(material, n))), x -> concat(x.material, '=', x.n)), ';') FROM (SELECT material, COUNT(*) n FROM {S}.bom_component WHERE plant='8200' AND material IN ('1240-730-01','1300-337-01') GROUP BY material)` | `1240-730-01=51;1300-337-01=47` |
+| a13 | bom_significant_parts | `SELECT COUNT(DISTINCT plant, material) FROM {S}.bom_component WHERE is_significant` | `40` |
+| a14 | bom_one_significant | `SELECT COALESCE(MAX(n),0) FROM (SELECT COUNT(*) n FROM {S}.bom_component WHERE is_significant GROUP BY plant, material)` | `1` |
+| a15 | where_used_rows | `SELECT COUNT(*) FROM {S}.where_used_target` | `4251` |
+| a16 | where_used_unique | `SELECT COUNT(*) - COUNT(DISTINCT plant, material, target_id) FROM {S}.where_used_target` | `0` |
+| a17 | recommendation_rows | `SELECT COUNT(*) FROM {G}.fact_recommendation` | `963` |
+| a18 | rule_counts | `SELECT array_join(array_sort(collect_list(concat(rule_id,'=',n))), ';') FROM (SELECT rule_id, COUNT(*) n FROM {G}.fact_recommendation GROUP BY rule_id)` | `R1=16;R2=30;R3=369;R4=548` |
+| a19 | rule_excess | `SELECT array_join(array_sort(collect_list(concat(rule_id,'=',v))), ';') FROM (SELECT rule_id, CAST(ROUND(SUM(excess_value_eur)) AS BIGINT) v FROM {G}.fact_worklist GROUP BY rule_id)` | `R1=1877786;R2=1371405;R3=15832114;R4=24375442` |
+| a20 | route_check_rows | `SELECT COUNT(*) || '/' || COUNT(DISTINCT plant, material, route, check_no) FROM {G}.fact_route_check` | `7704/7704` |
+| a21 | route_check_pass | `SELECT array_join(array_sort(collect_list(concat(route, check_no,'=',p))), ';') FROM (SELECT route, check_no, COUNT_IF(result='PASS') p FROM {G}.fact_route_check GROUP BY route, check_no)` | `KEEP_FUTURE_DEMAND1=417;KEEP_FUTURE_DEMAND2=406;REWORK1=183;REWORK2=161;REWORK3=40;REWORK4=16;SCRAP1=548;SELL_BACK_CM1=31` |
+| a22 | source_date_rows | `SELECT COUNT(*) FROM {G}.dim_source_date` | `9` |
+| a23 | worklist_open | `SELECT COUNT_IF(review_status='OPEN') + (SELECT COUNT(*) FROM (SELECT plant, material FROM {P}.disposition_decision GROUP BY plant, material)) FROM {G}.fact_worklist` | `963` |
+| a24 | bu_agreement | `SELECT SUM(parts_with_bu_label) || '/' || SUM(parts_agree) FROM {G}.agg_bu_agreement` | `610/283` |
+| a25 | example1_recommendation | `SELECT concat_ws('|', rule_id, significant_component_id, CAST(ROUND(significant_share,3) AS STRING), CAST(target_count AS STRING), CAST(ROUND(rework_value_kept_eur) AS STRING), reason) FROM {G}.fact_recommendation WHERE plant='8200' AND material='1240-730-01'` | `R1|1213-418-01|0.473|9|337325|Rework: component 1213-418-01 is 47% of the part's standard price; used in 9 other parts that have demand.` |
+| a26 | example1_targets | `SELECT array_join(array_sort(collect_list(concat(target_id,'=',CAST(CAST(target_demand_18m AS INT) AS STRING),'/',CAST(has_demand AS STRING)))), ';') FROM {S}.where_used_target WHERE plant='8200' AND material='1240-730-01' AND target_id IN ('1265-550-01','1272-083-01','1276-172-01')` | `1265-550-01=11/true;1272-083-01=0/false;1276-172-01=4/true` |
+| a27 | example2_recommendation | same as a25 for `1300-337-01` | `R1|1213-418-01|0.551|9|676411|Rework: component 1213-418-01 is 55% of the part's standard price; used in 9 other parts that have demand (5 reviewed before by engineers).` |
+| a28 | example2_reviewed_targets | `SELECT array_join(transform(array_sort(collect_list(struct(target_rank, target_id))), x -> concat(x.target_id, '=', x.target_rank)), ';') FROM {S}.where_used_target WHERE plant='8200' AND material='1300-337-01' AND reviewed_before` | `1210-288-01=1;1265-550-01=2;1223-482-01=3;1281-196-01=4;1316-789-01=5` |
+| a29 | no_price_in_text | `SELECT (SELECT COUNT(*) FROM {G}.fact_recommendation WHERE reason RLIKE '[0-9] ?(EUR|SGD|USD)|(EUR|SGD|USD) ?[0-9]') + (SELECT COUNT(*) FROM {G}.fact_route_check WHERE detail RLIKE '[0-9] ?(EUR|SGD|USD)|(EUR|SGD|USD) ?[0-9]')` | `0` |
+| a30 | decision_columns | `SELECT array_join(transform(array_sort(collect_list(struct(ordinal_position, column_name))), x -> x.column_name), ',') FROM {catalog}.information_schema.columns WHERE table_schema='{schema_poc}' AND table_name='disposition_decision'` | `decision_id,plant,material,recommended_disposition,recommendation_reason,me_decision,final_disposition,selected_candidate_pn,decision_comments,decided_by,decided_at` |
+| a31 | routes_valid | `SELECT COUNT_IF(recommended_route NOT IN ('KEEP_FUTURE_DEMAND','REWORK','SELL_BACK_CM','SCRAP') OR recommended_route IS NULL) FROM {G}.fact_recommendation` | `0` |
+
+Example of one entry run (the same pattern for all 31): `SELECT COUNT(*) FROM sandbox_others.eo_disposition_silver.scope_part` returns `963`.
+Constants: `EXPECTED_ASSERTIONS = 31` in the parameter cell; `fx_report` raises when the number of results differs from it.
+
+#### 7. Edge cases and errors
+
+| Case | Input | Expected behaviour |
+|---|---|---|
+| Table missing | T-0x does not exist | validation cell raises `AssertionError("Table <name> not found")`; no assertion runs |
+| Assertion returns no row | SQL returns 0 rows | result `actual = "no row"`, `ok = False` |
+| T-12 has decisions | a23 | the scalar subquery subtracts decided parts; stays `963` |
+| Count differs | a01 returns 962 | failure line `a01 scope_row_count: expected 963, actual 962`; notebook raises at the end |
+
+#### 8. Acceptance criteria and tests
+
+Test file: `EO-DISPOSITION-POC/pipelines/notebooks/nb_01_test_data_contract.py` · fixtures: none (reads the real tables).
+
+| AC ID | Given / When / Then | Test name | Fixture data | Expected |
+|---|---|---|---|---|
+| AC-F01-1 | Given the existing data layer, when the notebook runs, then all 31 assertions pass (proves BR-11, PRD A.7 first criterion) | `a01`…`a31` | tables as of 2026-12-09 | `31 passed, 0 failed` |
+| AC-F01-2 | Given a copy of `scope_part` with one row deleted, when a01 runs against it, then it fails | `a01 scope_row_count` | 962 rows | `expected 963, actual 962` |
+| AC-F01-3 | Given worked example 1, when a25 and a26 run, then Rework with targets 1265-550-01 and 1276-172-01 with demand and 1272-083-01 without (PRD A.4 example 1) | `a25`, `a26` | `8200|1240-730-01` | strings of the table above |
+| AC-F01-4 | Given worked example 2, when a27 and a28 run, then Rework with five reviewed-before targets (PRD A.4 example 2) | `a27`, `a28` | `8200|1300-337-01` | strings of the table above |
+
+Integration / evaluation checks (run by a human in dev): run the notebook as a job task with the four widgets; expected last line `31 passed, 0 failed`.
+
+#### 9. Build-ready checklist (Planner self-check)
+
+- [x] Every related feature (this set or earlier sets) is listed in §2 with the exact names this feature uses
+- [x] Every path, table, column, API, agent and config key exists in the TSD, in §2, or earlier in this feature
+- [x] Every join is written out in §4 (tables, type, condition, filters, expected result)
+- [x] Every step is exact; SQL given for non-trivial logic; all constants have values
+- [x] Every acceptance criterion has a test with literal fixture data and expected output
+- [x] Edge cases cover empty, invalid, not-found and permission cases where relevant
+- [x] No open words (e.g., such as, appropriate, as needed, TBD, etc., choose, decide)
+
+**Out of scope for this feature:** Fixing a failing assertion by editing the expected value; creating or changing any table; assertions about the app.
+
+**How a human tests it:** 1) Open the notebook in the dev workspace and attach serverless compute. 2) Set the four widgets to `sandbox_others`, `eo_disposition_poc`, `eo_disposition_silver`, `eo_disposition_gold`. 3) Run all cells; the last line reads `31 passed, 0 failed`.
+
+---
+
+### v1/F-02 — Prepare scope parts and CM price match
+
+| Field | Value |
+|---|---|
+| Module / layer | `data_prep` — pipelines (TSD §4, §11.1) |
+| Type | pipeline (notebook) |
+| Size | M |
+| Depends on / related to | v1/F-01 (depends on: assertions a01 to a10) |
+| PRD refs | PRD-001 A.2 (population), A.3 (inputs), A.6 (source dates) |
+| TSD refs | §5.2 SRC-01, SRC-02, SRC-04, SRC-06, SRC-07, T-01, T-04 |
+| Standards applied | BR-08, BR-09, BR-11, BR-15, skill:data_engineering §2, §5, §6, §7, §8, references/notebook-style.md §1 to §7, references/spark-and-python.md §1 |
+
+#### 1. Context
+T-01 holds one row per in-scope part with every fact the rules and screens need; T-04 holds the CM price rows. Engine: Spark SQL (joins of 963 rows against sources of at most 838,293 rows).
+
+#### 2. Related features — context from earlier work
+
+| Feature | Set | Relationship | What it built that this feature uses (exact names) | Status |
+|---|---|---|---|---|
+| v1/F-01 | v1 | depends on | assertions a01 to a10 in `nb_01_test_data_contract.py` | To do |
+
+**Rules carried over from those features:** assertions are never edited to fit the output (v1/F-01).
+
+#### 3. Files
+
+| Action | Path | Purpose |
+|---|---|---|
+| create | `EO-DISPOSITION-POC/pipelines/notebooks/nb_02_prepare_scope.py` | notebook that writes T-01 and T-04 |
+
+No other files may be created or changed.
+
+#### 4. Data
+
+| Table (TSD §5.2 ID) | Columns read | Columns written | Write mode |
+|---|---|---|---|
+| SRC-01 `le_202604` | `plant, material, material_desc, main_category, excess_value_18_months_demand, total_valuated_stock_qty, bu_disposition, x_plant_material_status, kpu_description, vendor_desc, 18_mths_demand, total_global_18_months_demand, 12_mths_consumption` | — | — |
+| SRC-02 `supply_demand_202605` | `plant, material, procurement_type, month_year_last_consumption, standard_price_eur` | — | — |
+| SRC-04 `v_material_plant` | `plant, material, procurement_type, standard_price, currency, pdt` | — | — |
+| SRC-07 `teamcenter_eol_parts` | `id` | — | — |
+| SRC-06 `cm_price_list_2025` | `asm_part_no, mfr, unit_price_2025, lead_time` | — | — |
+| T-01 `scope_part` | — | all 25 columns in the existing order | `INSERT OVERWRITE` |
+| T-04 `cm_price_match` | — | all 9 columns in the existing order | `INSERT OVERWRITE` |
 
 **Joins (this feature):**
 
 | Left | Right | Type | Condition | Filters | Expected result |
 |---|---|---|---|---|---|
-| T-01 `scope_part` s | SRC-09 `consumption_mb51` m (T-07) | INNER | `m.material_key = s.material` | `m.debit_credit_ind_key = 'H'` | one row per plant, material, month, plant scope |
-| T-01 s | SRC-08 `scrap_history` h (T-08) | INNER | `h.material = s.material` | none | one row per scrap request item |
-| T-01 s | T-05 r (T-09) | INNER | `r.plant = s.plant AND r.material = s.material` | none | one row per part |
-| T-09 | latest T-11 row per part | LEFT | `c.plant = s.plant AND c.material = s.material` | latest by `decided_at DESC, decision_id DESC` | at most one decision per part |
+| `le_202604` le | `supply_demand_202605` sd | LEFT | `CAST(sd.plant AS STRING) = le.plant AND sd.material = le.material` | none | one row per le row (sd is unique on plant, material) |
+| `le_202604` le | `v_material_plant` mp | LEFT | `mp.plant = le.plant AND mp.material = le.material` | none | one row per le row (mp is unique on plant, material) |
+| `le_202604` le | `teamcenter_eol_parts` eol (DISTINCT `id`) | LEFT | `eol.id = le.material` | none | one row per le row |
+| `scope_part` s | `cm_price_list_2025` cm | INNER | `cm.asm_part_no = s.material` | — | 31 distinct parts |
 
 #### 5. Interfaces
 
-**Functions added by this feature (notebook functions):**
+```python
+def fx_check_not_empty(table_name: str, where: str = "1 = 1") -> int:
+    """Return the row count of `table_name` under `where`. Raises ValueError when it is 0."""
+def fx_overwrite_table(table_name: str, select_sql: str) -> int:
+    """Run `INSERT OVERWRITE TABLE table_name select_sql`; return the row count of the table afterwards."""
+def fx_log_step(step: str, rows: int) -> None:
+    """Print `step: rows`."""
+```
+
+Parameters cell: `catalog`, `schema_poc`, `schema_silver` (widgets); `plants = ("8200", "2900")`; `min_excess_eur = 10000`; `le_snapshot_date = "2026-04-30"`; `keep_window_start = "2024-05-01"` (unused here, documents D-16); `last_consumption_format = "yyyy-M-d"`.
+
+#### 6. Implementation steps
+
+1. Validation cell: `fx_check_not_empty` on `{catalog}.{schema_poc}.le_202604` with `plant IN ('8200','2900') AND main_category = 'Risk'`; on `supply_demand_202605` with `plant IN (8200,2900)`; on `v_material_plant` with `plant IN ('8200','2900')`; on `cm_price_list_2025`; on `teamcenter_eol_parts`. Also assert both target tables exist.
+2. Business cell `SQL_SCOPE_PART`:
+
+```sql
+INSERT OVERWRITE TABLE {catalog}.{schema_silver}.scope_part
+WITH eol AS (SELECT DISTINCT id FROM {catalog}.{schema_poc}.teamcenter_eol_parts)
+SELECT
+  le.plant, le.material, le.material_desc,
+  (upper(le.material_desc) LIKE '%ASSY%' OR upper(le.material_desc) LIKE '%INSTL%') AS is_assembly,
+  le.total_valuated_stock_qty AS stock_qty,
+  le.excess_value_18_months_demand AS excess_value_eur,
+  le.bu_disposition,
+  CASE le.bu_disposition
+    WHEN 'Opportunity for Future Demand' THEN 'KEEP_FUTURE_DEMAND'
+    WHEN 'Rework' THEN 'REWORK'
+    WHEN 'Sell to CM' THEN 'SELL_BACK'
+    WHEN 'Sell to Vendor' THEN 'SELL_BACK'
+    WHEN 'Proposed to Scrap' THEN 'SCRAP' END AS bu_route,
+  le.x_plant_material_status, le.kpu_description, le.vendor_desc,
+  le.`18_mths_demand` AS demand_18m_plant,
+  le.total_global_18_months_demand AS demand_18m_global,
+  le.`12_mths_consumption` AS consumption_12m,
+  (sd.material IS NOT NULL) AS has_sd_row,
+  (mp.material IS NOT NULL) AS has_material_plant_row,
+  COALESCE(mp.procurement_type, sd.procurement_type) AS procurement_type,
+  CASE WHEN sd.month_year_last_consumption IS NULL THEN NULL ELSE
+    try_to_date(concat(CAST(CAST(ROUND((sd.month_year_last_consumption - FLOOR(sd.month_year_last_consumption)) * 10000) AS INT) AS STRING),
+                       '-', CAST(CAST(FLOOR(sd.month_year_last_consumption) AS INT) AS STRING), '-1'), 'yyyy-M-d') END AS last_consumption_month,
+  mp.standard_price AS standard_price_local,
+  mp.currency,
+  sd.standard_price_eur,
+  mp.pdt AS lead_time_days,
+  (eol.id IS NOT NULL) AS is_eol,
+  current_date() AS ETL_LOADDATE,
+  DATE'{le_snapshot_date}' AS SOURCE_SNAPSHOT_DATE
+FROM {catalog}.{schema_poc}.le_202604 le
+LEFT JOIN {catalog}.{schema_poc}.supply_demand_202605 sd
+  ON CAST(sd.plant AS STRING) = le.plant AND sd.material = le.material
+LEFT JOIN {catalog}.{schema_poc}.v_material_plant mp
+  ON mp.plant = le.plant AND mp.material = le.material
+LEFT JOIN eol ON eol.id = le.material
+WHERE le.plant IN ('8200','2900') AND le.main_category = 'Risk'
+  AND le.excess_value_18_months_demand >= 10000
+```
+3. Business cell `SQL_CM_PRICE_MATCH` (contract prices are confidential, BR-09: the table is read only by the app for price viewers):
+
+```sql
+INSERT OVERWRITE TABLE {catalog}.{schema_silver}.cm_price_match
+WITH p AS (
+  SELECT cm.asm_part_no AS material, NULLIF(trim(cm.mfr), '') AS cm_name,
+         try_cast(replace(cm.unit_price_2025, ',', '') AS DECIMAL(18,6)) AS unit_price,
+         cm.unit_price_2025 AS unit_price_raw, cm.lead_time AS lead_time_days
+  FROM {catalog}.{schema_poc}.cm_price_list_2025 cm
+  WHERE cm.asm_part_no IN (SELECT DISTINCT material FROM {catalog}.{schema_silver}.scope_part))
+SELECT material,
+  CAST(ROW_NUMBER() OVER (PARTITION BY material ORDER BY unit_price ASC NULLS LAST, cm_name ASC NULLS LAST, unit_price_raw) AS INT) AS cm_row_no,
+  cm_name, unit_price, unit_price_raw, lead_time_days,
+  (unit_price IS NOT NULL AND unit_price = MIN(unit_price) OVER (PARTITION BY material)) AS is_lowest_price,
+  current_date() AS ETL_LOADDATE,
+  DATE'2025-11-04' AS SOURCE_SNAPSHOT_DATE
+FROM p
+```
+4. `fx_main`: validation → `fx_overwrite_table` for scope_part (log rows) → `fx_overwrite_table` for cm_price_match (log rows) → raise `ValueError("scope_part must have 963 rows")` only through test a01, not in code (the notebook does not hard-code 963).
+
+Constants: `SQL` strings as above; `DATE'2025-11-04'` is the CM list date (TSD D-16).
+
+#### 7. Edge cases and errors
+
+| Case | Input | Expected behaviour |
+|---|---|---|
+| Source empty | `le_202604` has no Risk row in scope | `ValueError("le_202604 (scope): 0 rows")`, nothing written |
+| Price text with thousands separator | `20,183.3715` | `unit_price = 20183.3715` |
+| Price text not numeric | `n/a` | `unit_price` NULL, `is_lowest_price` false, row kept |
+| No supply-and-demand row | 120 parts | `has_sd_row` false, `last_consumption_month` NULL (TSD D-08) |
+| Last consumption `1.2025` | double 1.2025 | `2025-01-01` |
+| Last consumption `10.2025` | double 10.2025 | `2025-10-01` |
+
+#### 8. Acceptance criteria and tests
+
+Test file: `nb_01_test_data_contract.py` (v1/F-01) · fixtures: the tables.
+
+| AC ID | Given / When / Then | Test name | Fixture data | Expected |
+|---|---|---|---|---|
+| AC-F02-1 | Given the sources, when nb_02 ran, then T-01 has 963 unique rows with total excess EUR 43,456,747, all at least EUR 10,000 (proves PRD A.2 population) | a01, a02, a03, a04, a08 | `le_202604` April 2026 | `963`, `0`, `0`, `43456747`, `True` |
+| AC-F02-2 | Given the sources, when nb_02 ran, then 183 assemblies, 120 parts without supply-and-demand row, 18 without material-master row | a05, a06, a07 | same | `183`, `120`, `18` |
+| AC-F02-3 | Given the CM price list, when nb_02 ran, then T-04 covers 31 parts with unique row numbers | a09, a10 | `cm_price_list_2025` | `31`, `0` |
+| AC-F02-4 | Given part `8200|1300-337-01`, when nb_02 ran, then its row holds `is_assembly = true`, `standard_price_local = 144308.190`, `currency = SGD`, `procurement_type = F`, `lead_time_days = 56.000`, `last_consumption_month = 2025-01-01`, `x_plant_material_status = Eval (design)`, `is_eol = false`, `kpu_description = EPI`, `bu_route = REWORK` | `a_f02_example` (a query added to the PR description and run by the Builder; not part of the 31) | `8200|1300-337-01` | values as stated |
+
+Integration / evaluation checks (run by a human in dev): run nb_02, then nb_01; a01 to a10 pass.
+
+#### 9. Build-ready checklist (Planner self-check)
+
+- [x] Every related feature (this set or earlier sets) is listed in §2 with the exact names this feature uses
+- [x] Every path, table, column, API, agent and config key exists in the TSD, in §2, or earlier in this feature
+- [x] Every join is written out in §4 (tables, type, condition, filters, expected result)
+- [x] Every step is exact; SQL given for non-trivial logic; all constants have values
+- [x] Every acceptance criterion has a test with literal fixture data and expected output
+- [x] Edge cases cover empty, invalid, not-found and permission cases where relevant
+- [x] No open words (e.g., such as, appropriate, as needed, TBD, etc., choose, decide)
+
+**Out of scope for this feature:** Creating or altering table definitions; reading `v_bom`; recommendation logic; writing to any schema other than `eo_disposition_silver`; adding columns.
+
+**How a human tests it:** 1) Run `nb_02_prepare_scope` with the four widgets. 2) Run `nb_01_test_data_contract`; a01 to a10 pass. 3) `SELECT * FROM sandbox_others.eo_disposition_silver.scope_part WHERE material = '1300-337-01'` shows the values of AC-F02-4.
+
+---
+
+### v1/F-03 — Prepare BOM components and where-used targets
+
+| Field | Value |
+|---|---|
+| Module / layer | `data_prep` — pipelines (TSD §4, §11.1) |
+| Type | pipeline (notebook) |
+| Size | M |
+| Depends on / related to | v1/F-02 (depends on: `scope_part`) |
+| PRD refs | PRD-001 A.3 R1 steps 1 to 4, A.6 (BOM read only for parts in scope), A.9 |
+| TSD refs | §5.2 SRC-03, SRC-04, SRC-02, SRC-05, T-02, T-03; D-04, D-22, D-23 |
+| Standards applied | BR-13, BR-14, BR-15, skill:data_engineering §2, §7, §8, references/notebook-style.md §1 to §7, references/spark-and-python.md §3 |
+
+#### 1. Context
+R1 needs the direct components of each assembly with their price share of the part, the one significant component, and the other parts that use it directly. `v_bom` has about 1.1 billion rows and is not clustered: it is read twice, always with `level = 1` and a key filter. Engine: Spark SQL; the filter lists are 183 and at most 40 keys, broadcast by the optimizer (IN-subquery).
+
+#### 2. Related features — context from earlier work
+
+| Feature | Set | Relationship | What it built that this feature uses (exact names) | Status |
+|---|---|---|---|---|
+| v1/F-02 | v1 | depends on | table `eo_disposition_silver.scope_part` (cols `plant`, `material`, `is_assembly`, `stock_qty`, `standard_price_local`) | To do |
+| v1/F-01 | v1 | depends on | assertions a11 to a16 | To do |
+
+**Rules carried over from those features:** `plant` is a STRING; supply and demand `plant` is a LONG and is joined with `CAST(sd.plant AS STRING)` (v1/F-02).
+
+#### 3. Files
+
+| Action | Path | Purpose |
+|---|---|---|
+| create | `EO-DISPOSITION-POC/pipelines/notebooks/nb_03_prepare_bom.py` | notebook that writes T-02 and T-03 |
+
+No other files may be created or changed.
+
+#### 4. Data
+
+| Table (TSD §5.2 ID) | Columns read | Columns written | Write mode |
+|---|---|---|---|
+| T-01 `scope_part` | `plant, material, is_assembly, stock_qty, standard_price_local` | — | — |
+| SRC-03 `v_bom` | `top_level_id, level, child_id, child_quantity, etl_loaddate` | — | — |
+| SRC-04 `v_material_plant` | `plant, material, material_desc, standard_price` | — | — |
+| SRC-02 `supply_demand_202605` | `plant, material, quantity_required_demand` | — | — |
+| SRC-05 `rework_old_new_part` | `plant, old_pn, new_pn` | — | — |
+| T-02 `bom_component` | — | `plant, material, component_id, component_qty, component_price_local, component_value_local, price_share, has_price, share_rank, is_significant, ETL_LOADDATE, SOURCE_SNAPSHOT_DATE` | `INSERT OVERWRITE` |
+| T-03 `where_used_target` | — | `plant, material, component_id, target_id, target_desc, target_component_qty, target_price_local, target_share, target_demand_18m, has_demand, covered_units, covers_stock_all, reviewed_before, target_rank, ETL_LOADDATE, SOURCE_SNAPSHOT_DATE` | `INSERT OVERWRITE` |
+
+**Joins (this feature):**
+
+| Left | Right | Type | Condition | Filters | Expected result |
+|---|---|---|---|---|---|
+| assemblies (`scope_part` with `is_assembly`) | `v_bom` level-1 rows | INNER | `b.top_level_id = p.material` | `b.level = 1`; `DISTINCT top_level_id, child_id, child_quantity` | 51 rows for `1240-730-01`, 47 for `1300-337-01` |
+| components | `v_material_plant` mp | LEFT | `mp.plant = p.plant AND mp.material = c.component_id` | price counts only when `mp.standard_price > 0` | one row per component |
+| significant components | `v_bom` level-1 rows | INNER | `b.child_id = g.component_id AND b.top_level_id <> g.material` | `b.level = 1` | 4,251 distinct (plant, part, target) keys |
+| targets | `v_material_plant`, `supply_demand_202605` (cast plant), `rework_old_new_part` (cast plant) | LEFT | by plant and material (`old_pn = part`, `new_pn = target`) | — | one row per target |
+
+#### 5. Interfaces
 
 ```python
-def fx_run_sql(statement: str) -> None:
-    """Run one SQL statement with spark.sql and log its first 60 characters. Raises on a Spark error."""
+def fx_check_bom_load_date(expected: str) -> None:
+    """Raise ValueError when `SELECT DISTINCT etl_loaddate FROM v_bom WHERE top_level_id = '1240-730-01' AND level = 1` is not exactly `expected`."""
+def fx_overwrite_table(table_name: str, select_sql: str) -> int:
+    """As in v1/F-02."""
+def fx_explain(select_sql: str) -> str:
+    """Return the text of `EXPLAIN FORMATTED <select_sql>`; printed once per BOM statement for the pull request."""
+```
 
-def fx_check_objects_exist(schema: str, names: list[str], kind: str) -> None:
-    """Raise ValueError naming the first missing object. kind is "TABLE" or "VIEW"."""
+Parameters: `catalog`, `schema_poc`, `schema_silver`; `SIGNIFICANT_MIN_SHARE = 0.40`; `SIGNIFICANT_DOMINANCE_RATIO = 1.4`; `bom_snapshot_date = "2026-11-02"`.
+
+#### 6. Implementation steps
+
+1. Validation: `fx_check_not_empty` on `scope_part` where `is_assembly`; `fx_check_bom_load_date("2026-11-02")`.
+2. `SQL_BOM_COMPONENT`:
+
+```sql
+INSERT OVERWRITE TABLE {catalog}.{schema_silver}.bom_component
+WITH parts AS (
+  SELECT plant, material, standard_price_local AS part_price
+  FROM {catalog}.{schema_silver}.scope_part WHERE is_assembly),
+comp AS (
+  SELECT DISTINCT b.top_level_id AS material, b.child_id AS component_id, b.child_quantity AS component_qty
+  FROM {catalog}.{schema_poc}.v_bom b
+  WHERE b.level = 1 AND b.top_level_id IN (SELECT material FROM parts)),
+priced AS (
+  SELECT p.plant, c.material, c.component_id, c.component_qty, p.part_price,
+         CASE WHEN mp.standard_price > 0 THEN mp.standard_price END AS component_price_local
+  FROM parts p JOIN comp c ON c.material = p.material
+  LEFT JOIN {catalog}.{schema_poc}.v_material_plant mp ON mp.plant = p.plant AND mp.material = c.component_id),
+valued AS (
+  SELECT plant, material, component_id, component_qty, component_price_local,
+         component_qty * component_price_local AS component_value_local,
+         CASE WHEN component_price_local IS NOT NULL AND part_price > 0
+              THEN component_qty * component_price_local / part_price END AS price_share,
+         (component_price_local IS NOT NULL) AS has_price
+  FROM priced),
+ranked AS (
+  SELECT *, CASE WHEN has_price AND price_share IS NOT NULL
+                 THEN ROW_NUMBER() OVER (PARTITION BY plant, material
+                        ORDER BY CASE WHEN has_price AND price_share IS NOT NULL THEN 0 ELSE 1 END, price_share DESC, component_id) END AS share_rank
+  FROM valued),
+final AS (
+  SELECT *, MAX(CASE WHEN share_rank = 2 THEN price_share END) OVER (PARTITION BY plant, material) AS second_share
+  FROM ranked)
+SELECT plant, material, component_id, component_qty, component_price_local, component_value_local,
+  price_share, has_price, CAST(share_rank AS INT) AS share_rank,
+  (share_rank = 1 AND price_share >= {SIGNIFICANT_MIN_SHARE}
+     AND price_share >= {SIGNIFICANT_DOMINANCE_RATIO} * COALESCE(second_share, 0)) AS is_significant,
+  current_date() AS ETL_LOADDATE, DATE'{bom_snapshot_date}' AS SOURCE_SNAPSHOT_DATE
+FROM final
+```
+The ranking rows where `share_rank` is NULL get `is_significant = NULL`; wrap with `COALESCE(..., false)` in the final select so the column is never NULL.
+3. `SQL_WHERE_USED` (after step 2 finished):
+
+```sql
+INSERT OVERWRITE TABLE {catalog}.{schema_silver}.where_used_target
+WITH sig AS (
+  SELECT c.plant, c.material, c.component_id, c.component_price_local AS comp_price, s.stock_qty
+  FROM {catalog}.{schema_silver}.bom_component c
+  JOIN {catalog}.{schema_silver}.scope_part s ON s.plant = c.plant AND s.material = c.material
+  WHERE c.is_significant),
+used AS (
+  SELECT g.plant, g.material, g.component_id, g.comp_price, g.stock_qty, u.target_id,
+         SUM(u.child_quantity) AS target_component_qty
+  FROM sig g
+  JOIN (SELECT DISTINCT top_level_id AS target_id, child_id, child_quantity
+        FROM {catalog}.{schema_poc}.v_bom
+        WHERE level = 1 AND child_id IN (SELECT DISTINCT component_id FROM sig)) u
+    ON u.child_id = g.component_id AND u.target_id <> g.material
+  GROUP BY g.plant, g.material, g.component_id, g.comp_price, g.stock_qty, u.target_id),
+enriched AS (
+  SELECT u.plant, u.material, u.component_id, u.target_id, u.stock_qty,
+         mp.material_desc AS target_desc, u.target_component_qty,
+         mp.standard_price AS target_price_local,
+         CASE WHEN mp.standard_price > 0 THEN u.target_component_qty * u.comp_price / mp.standard_price END AS target_share,
+         CAST(COALESCE(sd.quantity_required_demand, 0) AS DOUBLE) AS target_demand_18m,
+         (r.old_pn IS NOT NULL) AS reviewed_before
+  FROM used u
+  LEFT JOIN {catalog}.{schema_poc}.v_material_plant mp ON mp.plant = u.plant AND mp.material = u.target_id
+  LEFT JOIN {catalog}.{schema_poc}.supply_demand_202605 sd ON CAST(sd.plant AS STRING) = u.plant AND sd.material = u.target_id
+  LEFT JOIN (SELECT DISTINCT CAST(plant AS STRING) AS plant, old_pn, new_pn FROM {catalog}.{schema_poc}.rework_old_new_part) r
+    ON r.plant = u.plant AND r.old_pn = u.material AND r.new_pn = u.target_id)
+SELECT plant, material, component_id, target_id, target_desc, target_component_qty, target_price_local, target_share,
+  target_demand_18m, (target_demand_18m > 0) AS has_demand,
+  CAST(LEAST(target_demand_18m, stock_qty) AS DECIMAL(38,3)) AS covered_units,
+  (target_demand_18m > 0 AND target_demand_18m >= stock_qty) AS covers_stock_all,
+  reviewed_before,
+  CASE WHEN target_demand_18m > 0 THEN CAST(ROW_NUMBER() OVER (PARTITION BY plant, material
+       ORDER BY reviewed_before DESC, target_share DESC NULLS LAST, target_id) AS INT) END AS target_rank,
+  current_date() AS ETL_LOADDATE, DATE'{bom_snapshot_date}' AS SOURCE_SNAPSHOT_DATE
+FROM enriched
+```
+`covered_units` is 0.000 when the target has no demand: use `CASE WHEN target_demand_18m > 0 THEN LEAST(...) ELSE 0 END`.
+4. `fx_main`: validation → `fx_explain(SQL_BOM_COMPONENT select part)` and `fx_explain(SQL_WHERE_USED select part)` printed → `fx_overwrite_table` T-02 → `fx_overwrite_table` T-03 → `fx_log_step` both.
+5. Attach the two EXPLAIN outputs to the pull request; they must show a filter on `level = 1` and on `top_level_id` or `child_id` (exit criterion EX-v1-4).
+
+Constants: `SIGNIFICANT_MIN_SHARE = 0.40`, `SIGNIFICANT_DOMINANCE_RATIO = 1.4` (D-04), defined in the parameter cell.
+
+#### 7. Edge cases and errors
+
+| Case | Input | Expected behaviour |
+|---|---|---|
+| Component without price | `standard_price` NULL or 0 | `has_price` false, `price_share` NULL, `share_rank` NULL, `is_significant` false |
+| Part price missing or 0 | assembly with `standard_price_local` NULL | all `price_share` NULL; no significant component |
+| Single priced component | one price only | `second_share` NULL → treated as 0; significant when share ≥ 0.40 |
+| Share above 100% | component value above the part price | stored as is (D-23) |
+| Same component twice in a target with different quantities | 2 rows in `v_bom` | quantities added (`SUM`); one row per target (4,253 raw rows become 4,251 keys) |
+| BOM load date differs | `etl_loaddate` is not `2026-11-02` | `ValueError("v_bom load date <value> differs from 2026-11-02")`, nothing written |
+| Where-used includes the risk part | `top_level_id = material` | excluded by `u.target_id <> g.material` |
+
+#### 8. Acceptance criteria and tests
+
+Test file: `nb_01_test_data_contract.py` · fixtures: the tables.
+
+| AC ID | Given / When / Then | Test name | Fixture data | Expected |
+|---|---|---|---|---|
+| AC-F03-1 | Given the BOM, when nb_03 ran, then 161 assemblies have components, the two examples have 51 and 47 level-1 components (proves BR-13) | a11, a12 | `1240-730-01`, `1300-337-01` | `161`; `1240-730-01=51;1300-337-01=47` |
+| AC-F03-2 | Given the rule of D-04, when nb_03 ran, then 40 parts have exactly one significant component | a13, a14 | `bom_component` | `40`, `1` |
+| AC-F03-3 | Given where-used lists, when nb_03 ran, then T-03 has 4,251 unique rows | a15, a16 | `where_used_target` | `4251`, `0` |
+| AC-F03-4 | Given worked example 1, when nb_03 ran, then target 1265-550-01 has demand 11, 1276-172-01 demand 4, 1272-083-01 demand 0 and no rank (PRD A.4 example 1) | a26 | `8200|1240-730-01` | `1265-550-01=11/true;1272-083-01=0/false;1276-172-01=4/true` |
+| AC-F03-5 | Given worked example 2, when nb_03 ran, then the five reviewed-before targets rank 1 to 5 in the order 1210-288-01, 1265-550-01, 1223-482-01, 1281-196-01, 1316-789-01 (PRD A.4 example 2) | a28 | `8200|1300-337-01` | `1210-288-01=1;1265-550-01=2;1223-482-01=3;1281-196-01=4;1316-789-01=5` |
+
+Integration / evaluation checks (run by a human in dev): run nb_03 after nb_02, then nb_01; a11 to a16, a26, a28 pass; EXPLAIN texts are in the pull request.
+
+#### 9. Build-ready checklist (Planner self-check)
+
+- [x] Every related feature (this set or earlier sets) is listed in §2 with the exact names this feature uses
+- [x] Every path, table, column, API, agent and config key exists in the TSD, in §2, or earlier in this feature
+- [x] Every join is written out in §4 (tables, type, condition, filters, expected result)
+- [x] Every step is exact; SQL given for non-trivial logic; all constants have values
+- [x] Every acceptance criterion has a test with literal fixture data and expected output
+- [x] Edge cases cover empty, invalid, not-found and permission cases where relevant
+- [x] No open words (e.g., such as, appropriate, as needed, TBD, etc., choose, decide)
+
+**Out of scope for this feature:** BOM levels 2 and deeper; reading `v_bom` without `level = 1`; any copy of `v_bom`; changing the two constants; the recommendation.
+
+**How a human tests it:** 1) Run `nb_03_prepare_bom`; the log shows both row counts and two EXPLAIN texts. 2) Run `nb_01_test_data_contract`. 3) `SELECT component_id, price_share, is_significant FROM sandbox_others.eo_disposition_silver.bom_component WHERE material = '1300-337-01' AND share_rank <= 2` returns `1213-418-01 | 0.551 | true` and `1183-709-01 | 0.209 | false`.
+
+---
+
+### v1/F-04 — Apply rules R1 to R4 and write checks
+
+| Field | Value |
+|---|---|
+| Module / layer | `data_prep` — pipelines (TSD §4, §11.1) |
+| Type | pipeline (notebook) |
+| Size | M |
+| Depends on / related to | v1/F-02, v1/F-03 (depend on: T-01 to T-04) |
+| PRD refs | PRD-001 A.3 R1 to R4, A.4, A.6, A.8 (outcomes with money) |
+| TSD refs | §5.2 T-05, T-06, T-07; D-04, D-07, D-08, D-16 |
+| Standards applied | BR-09, BR-11, BR-12, BR-15, skill:data_engineering §2, §6, §7, references/notebook-style.md §1 to §7 |
+
+#### 1. Context
+This notebook is the rule engine: it applies R1, R2, R3, R4 in this order, builds the reasons, the per-route checks (pass, fail, not reached), the outcomes with money and the source dates. The BU label is never an input (PRD A.3); `bu_agrees` only compares.
+
+#### 2. Related features — context from earlier work
+
+| Feature | Set | Relationship | What it built that this feature uses (exact names) | Status |
+|---|---|---|---|---|
+| v1/F-02 | v1 | depends on | `scope_part` (cols `plant, material, material_desc, is_assembly, stock_qty, excess_value_eur, bu_route, is_eol, last_consumption_month, standard_price_local, consumption_12m, has_sd_row`); `cm_price_match` (cols `material, cm_row_no, unit_price`) | To do |
+| v1/F-03 | v1 | depends on | `bom_component` (cols `plant, material, component_id, price_share, is_significant`); `where_used_target` (cols `plant, material, has_demand, target_demand_18m, reviewed_before`) | To do |
+| v1/F-01 | v1 | depends on | assertions a17 to a22, a25 to a29, a31 | To do |
+
+**Rules carried over from those features:** `significant` means `is_significant = true` of `bom_component` (v1/F-03); contract prices are confidential and never enter `reason` or `detail` (BR-09).
+
+#### 3. Files
+
+| Action | Path | Purpose |
+|---|---|---|
+| create | `EO-DISPOSITION-POC/pipelines/notebooks/nb_04_prepare_recommendation.py` | notebook that writes T-05, T-06, T-07 |
+
+No other files may be created or changed.
+
+#### 4. Data
+
+| Table (TSD §5.2 ID) | Columns read | Columns written | Write mode |
+|---|---|---|---|
+| T-01 `scope_part` | see §2 and `plant, material, standard_price_local, consumption_12m` | — | — |
+| T-02, T-03, T-04 | see §2 | — | — |
+| `v_material_plant`, `rework_old_new_part` | `batchrun_date`; `date_added` (for T-07 dates only) | — | — |
+| T-05 `fact_recommendation` | — | 21 columns in the existing order: `plant, material, recommended_route, rule_id, reason, rework_possible, sell_back_possible, keep_possible, scrap_possible, significant_component_id, significant_share, target_count, rework_value_kept_eur, sell_back_unit_price, sell_back_recovery, keep_value_eur, scrap_writeoff_eur, months_of_cover, bu_agrees, ETL_LOADDATE, SOURCE_SNAPSHOT_DATE` | `INSERT OVERWRITE` |
+| T-06 `fact_route_check` | — | `plant, material, route, check_no, check_name, result, detail, ETL_LOADDATE` | `INSERT OVERWRITE` |
+| T-07 `dim_source_date` | — | `source_name, source_table, source_date, date_note, ETL_LOADDATE` | `INSERT OVERWRITE` |
+
+**Joins (this feature):**
+
+| Left | Right | Type | Condition | Filters | Expected result |
+|---|---|---|---|---|---|
+| `scope_part` s | `bom_component` aggregated per (plant, material) | LEFT | by plant, material | component count, significant id and share | one row per s |
+| `scope_part` s | `where_used_target` aggregated per (plant, material) | LEFT | by plant, material | `has_demand` rows only for count, sum, reviewed count | one row per s |
+| `scope_part` s | `cm_price_match` aggregated per material | LEFT | `m.material = s.material` | `cm_row_no = 1` for the price | one row per s |
+
+#### 5. Interfaces
+
+```python
+ROUTE_LABELS = {"REWORK": "Rework", "SELL_BACK_CM": "Sell back to CM", "KEEP_FUTURE_DEMAND": "Keep for future demand", "SCRAP": "Scrap"}
+def fx_overwrite_table(table_name: str, select_sql: str) -> int: ...   # as in v1/F-02
+def fx_check_row_parity(table_name: str, expected_rows: int) -> None:
+    """Raise ValueError when the row count of `table_name` differs from `expected_rows`."""
+```
+
+Parameters: `keep_window_start = "2024-05-01"`, `keep_window_end_excl = "2026-05-01"` (24 months before the supply-and-demand date, PRD A.3 R3), `min_share_text` none; `sd_snapshot_date = "2026-05-01"`; `le_snapshot_date = "2026-04-30"`.
+
+#### 6. Implementation steps
+
+1. Validation: row counts of T-01 (> 0), T-02 (> 0), T-03 (> 0). Keep the T-01 count as `n_scope`.
+2. Business cell `SQL_PARTS` creates a temporary view `v_rule_input` with one row per part and these columns, then `SQL_RECOMMENDATION` and `SQL_ROUTE_CHECK` read it:
+
+```sql
+CREATE OR REPLACE TEMPORARY VIEW v_rule_input AS
+WITH c AS (
+  SELECT plant, material, COUNT(*) AS component_count,
+         MAX(CASE WHEN is_significant THEN component_id END) AS sig_id,
+         MAX(CASE WHEN is_significant THEN price_share END) AS sig_share,
+         MAX(CASE WHEN share_rank = 1 THEN price_share END) AS top_share
+  FROM {catalog}.{schema_silver}.bom_component GROUP BY plant, material),
+t AS (
+  SELECT plant, material,
+         COUNT_IF(has_demand) AS target_count,
+         SUM(CASE WHEN has_demand THEN target_demand_18m END) AS target_demand_sum,
+         COUNT_IF(has_demand AND reviewed_before) AS reviewed_count
+  FROM {catalog}.{schema_silver}.where_used_target GROUP BY plant, material),
+m AS (
+  SELECT material, MAX(CASE WHEN cm_row_no = 1 THEN unit_price END) AS cm_unit_price, COUNT(*) AS cm_rows
+  FROM {catalog}.{schema_silver}.cm_price_match GROUP BY material)
+SELECT s.*, COALESCE(c.component_count, 0) AS component_count, c.sig_id, c.sig_share, c.top_share,
+       COALESCE(t.target_count, 0) AS target_count, t.target_demand_sum, COALESCE(t.reviewed_count, 0) AS reviewed_count,
+       m.cm_unit_price, (m.cm_rows IS NOT NULL) AS on_cm_list,
+       (s.last_consumption_month >= DATE'{keep_window_start}' AND s.last_consumption_month < DATE'{keep_window_end_excl}') AS keep1,
+       (s.is_assembly) AS rw1,
+       (s.is_assembly AND COALESCE(c.component_count, 0) > 0 AND s.standard_price_local > 0) AS rw2
+FROM {catalog}.{schema_silver}.scope_part s
+LEFT JOIN c ON c.plant = s.plant AND c.material = s.material
+LEFT JOIN t ON t.plant = s.plant AND t.material = s.material
+LEFT JOIN m ON m.material = s.material
+```
+Derived flags (second temporary view `v_rule_flags`, same pattern): `rw3 = rw2 AND sig_id IS NOT NULL`; `rw4 = rw3 AND target_count > 0`; `keep_ok = COALESCE(keep1, false) AND NOT is_eol`; `r1 = rw4`; `r2 = on_cm_list`; `r3 = keep_ok`; `route = CASE WHEN r1 THEN 'REWORK' WHEN r2 THEN 'SELL_BACK_CM' WHEN r3 THEN 'KEEP_FUTURE_DEMAND' ELSE 'SCRAP' END`; `rule_id = CASE route WHEN 'REWORK' THEN 'R1' WHEN 'SELL_BACK_CM' THEN 'R2' WHEN 'KEEP_FUTURE_DEMAND' THEN 'R3' ELSE 'R4' END`.
+
+3. `SQL_RECOMMENDATION` selects from `v_rule_flags` in the T-05 column order:
+   - `recommended_route = route`, `rule_id`, `reason` as below, `rework_possible = r1`, `sell_back_possible = r2`, `keep_possible = r3`, `scrap_possible = true`, `significant_component_id = sig_id`, `significant_share = sig_share`, `target_count`.
+   - `rework_value_kept_eur = CASE WHEN r1 AND stock_qty > 0 THEN excess_value_eur * LEAST(1, target_demand_sum / stock_qty) END`.
+   - `sell_back_unit_price = CASE WHEN r2 THEN cm_unit_price END`; `sell_back_recovery = CASE WHEN r2 THEN cm_unit_price * stock_qty END`.
+   - `keep_value_eur = excess_value_eur`; `scrap_writeoff_eur = excess_value_eur`.
+   - `months_of_cover = CASE WHEN consumption_12m > 0 THEN stock_qty / (consumption_12m / 12) END`.
+   - `bu_agrees = CASE WHEN bu_route IS NULL THEN NULL ELSE (CASE route WHEN 'SELL_BACK_CM' THEN 'SELL_BACK' ELSE route END) = bu_route END`.
+   - `ETL_LOADDATE = current_date()`, `SOURCE_SNAPSHOT_DATE = DATE'{le_snapshot_date}'`.
+   - `reason` (plain text, no price): 
+     - R1: `concat('Rework: component ', sig_id, ' is ', CAST(ROUND(sig_share * 100) AS INT), '% of the part''s standard price; used in ', target_count, ' other parts that have demand', CASE WHEN reviewed_count > 0 THEN concat(' (', reviewed_count, ' reviewed before by engineers)') ELSE '' END, '.')`
+     - R2: `Sell back to CM: the part is on the CM price list; the ME or buyer still confirms with the CM.`
+     - R3: `concat('Keep for future demand: last consumed in ', date_format(last_consumption_month, 'MMM yyyy'), ' at plant ', plant, ', within the last 24 months, and the part is not end-of-life in Teamcenter.')`
+     - R4: `concat('Scrap: no rework target with demand, not on the CM price list, and ', CASE WHEN last_consumption_month IS NULL THEN 'no consumption month is recorded in the supply and demand data' WHEN keep1 AND is_eol THEN 'the part is end-of-life in Teamcenter' ELSE concat('the last consumption was in ', date_format(last_consumption_month, 'MMM yyyy'), ', older than 24 months') END, '.')`
+4. `SQL_ROUTE_CHECK` is a `UNION ALL` of 8 selects over `v_rule_flags`, one per (route, check_no), each with `result` and `detail`. Rows (`result` is `PASS` when the condition holds, `FAIL` when it does not, `NOT_REACHED` when the earlier check of the same route did not pass):
+
+| route | check_no | check_name | PASS when | detail on PASS | detail on FAIL | NOT_REACHED when |
+|---|---|---|---|---|---|---|
+| KEEP_FUTURE_DEMAND | 1 | Consumed in the 24 months before 2026-05-01 (May 2024 to April 2026) at this plant | `keep1` | `Last consumption <MMM yyyy>` | `Last consumption <MMM yyyy>, older than 24 months`; without a month: `No consumption month in the supply and demand data` | never |
+| KEEP_FUTURE_DEMAND | 2 | Not end-of-life in Teamcenter | `NOT is_eol` | `Not on the Teamcenter end-of-life list` | `On the Teamcenter end-of-life list` | check 1 not PASS |
+| REWORK | 1 | Description contains ASSY or INSTL | `rw1` | `Description: <material_desc>` | `Description has no ASSY or INSTL` | never |
+| REWORK | 2 | Direct components and the part's standard price are known | `rw2` | `<component_count> direct components (BOM level 1)` | `No direct components found or the part standard price is missing` | check 1 not PASS |
+| REWORK | 3 | One component clearly dominates the part's price (at least 40% and 1.4 times the next) | `rw3` | `Component <sig_id> is <ROUND(sig_share*100)>% of the part's standard price` | `No component stands out (largest share <ROUND(top_share*100)>%)`; without a priced component: `No component has a standard price` | check 2 not PASS |
+| REWORK | 4 | Another part uses that component and has demand | `rw4` | `<target_count> other parts use it and have demand` | `No other part that uses component <sig_id> has demand` | check 3 not PASS |
+| SELL_BACK_CM | 1 | The part is on the CM price list | `on_cm_list` | `On the CM price list` | `Not on the price list` | never |
+| SCRAP | 1 | No other route applies | `NOT (r1 OR r2 OR r3)` | `No other route applies` | `Route <label of route> applies first` | never |
+
+5. `SQL_SOURCE_DATE`: 9 rows by `VALUES`, in this order and with these texts (`ETL_LOADDATE = current_date()`):
+
+| source_name | source_table | source_date | date_note |
+|---|---|---|---|
+| Goods movements (MB51) | consumption_mb51 | 2026-05-25 | extract date in the table comment |
+| Teamcenter end-of-life | teamcenter_eol_parts | 2026-05-25 | extract date in the table comment |
+| LE report | le_202604 | 2026-04-30 | month-end of the April 2026 report; the day is assumed |
+| Material master per plant | v_material_plant | `to_date(substring(MAX(batchrun_date), 1, 8), 'yyyyMMdd')` for plants 8200 and 2900 | latest load of the view |
+| Scrap history | scrap_history | 2026-05-25 | extract date in the table comment |
+| Supply and demand | supply_demand_202605 | 2026-05-01 | snapshot date in the table comment |
+| BOM | v_bom | 2026-11-02 | load date of the extract |
+| CM price list | cm_price_list_2025 | 2025-11-04 | date in the table comment |
+| Rework list | rework_old_new_part | `CAST(MAX(date_added) AS DATE)` | latest pair added |
+
+6. `fx_main`: validation → create both temporary views → `fx_overwrite_table` T-05 → `fx_check_row_parity("fact_recommendation", n_scope)` → T-06 → `fx_check_row_parity("fact_route_check", 8 * n_scope)` → T-07 → `fx_check_row_parity("dim_source_date", 9)`.
+
+Constants: route order of checks and the 8 rows as in the table; `24 months` window parameters above.
+
+#### 7. Edge cases and errors
+
+| Case | Input | Expected behaviour |
+|---|---|---|
+| No supply-and-demand row | `last_consumption_month` NULL | `keep1` NULL → treated as false; R3 not met; reason R4 uses "no consumption month is recorded…" (D-08) |
+| On the CM price list and an assembly with a rework target | 1 part | recommendation R1; `sell_back_possible` true; check SELL_BACK_CM 1 PASS |
+| CM row without parseable price | `unit_price` NULL | `sell_back_possible` true; `sell_back_unit_price` and `sell_back_recovery` NULL |
+| Stock quantity 0 | `stock_qty = 0` | `rework_value_kept_eur` NULL (no division) |
+| Row count differs from T-01 | T-05 has 962 rows | `ValueError("fact_recommendation must have 963 rows")`, run fails |
+| Reason or detail would contain a price | any | never built; assertion a29 guards |
+
+#### 8. Acceptance criteria and tests
+
+Test file: `nb_01_test_data_contract.py` · fixtures: the tables.
+
+| AC ID | Given / When / Then | Test name | Fixture data | Expected |
+|---|---|---|---|---|
+| AC-F04-1 | Given T-01 to T-04, when nb_04 ran, then 963 recommendations with R1 16, R2 30, R3 369, R4 548 and every route is one of the four (proves PRD A.7 first criterion) | a17, a18, a31 | tables | `963`; `R1=16;R2=30;R3=369;R4=548`; `0` |
+| AC-F04-2 | Given the checks, when nb_04 ran, then 7,704 unique rows and the pass counts per check | a20, a21 | tables | `7704/7704`; string of a21 |
+| AC-F04-3 | Given worked example 1, when nb_04 ran, then Rework, component 1213-418-01 at 0.473, 9 targets, kept EUR 337,325 and the reason of PRD A.3 (proves PRD A.4 example 1) | a25 | `8200|1240-730-01` | `R1|1213-418-01|0.473|9|337325|Rework: component 1213-418-01 is 47% of the part's standard price; used in 9 other parts that have demand.` |
+| AC-F04-4 | Given worked example 2, when nb_04 ran, then Rework, share 0.551, 9 targets, five reviewed before, kept EUR 676,411 (proves PRD A.4 example 2) | a27 | `8200|1300-337-01` | string of a27 |
+| AC-F04-5 | Given the texts, when nb_04 ran, then no reason or detail contains a price (proves BR-09) | a29 | tables | `0` |
+| AC-F04-6 | Given part `8200|1300-337-01`, when nb_04 ran, then its eight checks read: KEEP 1 PASS `Last consumption Jan 2025`, KEEP 2 PASS `Not on the Teamcenter end-of-life list`, REWORK 1 PASS `Description: INSTL-GP 2HCL/3ETCH/1DEP/2DOP`, REWORK 2 PASS `47 direct components (BOM level 1)`, REWORK 3 PASS `Component 1213-418-01 is 55% of the part's standard price`, REWORK 4 PASS `9 other parts use it and have demand`, SCRAP 1 FAIL `Route Rework applies first`, SELL_BACK_CM 1 FAIL `Not on the price list` | `a_f04_checks` (query in the pull request description; not part of the 31) | `8200|1300-337-01` | texts as stated |
+
+Integration / evaluation checks (run by a human in dev): run nb_02, nb_03, nb_04, then nb_01; all 31 pass.
+
+#### 9. Build-ready checklist (Planner self-check)
+
+- [x] Every related feature (this set or earlier sets) is listed in §2 with the exact names this feature uses
+- [x] Every path, table, column, API, agent and config key exists in the TSD, in §2, or earlier in this feature
+- [x] Every join is written out in §4 (tables, type, condition, filters, expected result)
+- [x] Every step is exact; SQL given for non-trivial logic; all constants have values
+- [x] Every acceptance criterion has a test with literal fixture data and expected output
+- [x] Edge cases cover empty, invalid, not-found and permission cases where relevant
+- [x] No open words (e.g., such as, appropriate, as needed, TBD, etc., choose, decide)
+
+**Out of scope for this feature:** Using `bu_disposition` or `bu_route` in any rule; AI or scoring; reading `v_bom`; the views; changing a rule order; new columns.
+
+**How a human tests it:** 1) Run `nb_04_prepare_recommendation`. 2) Run `nb_01_test_data_contract`; all 31 pass. 3) `SELECT reason FROM sandbox_others.eo_disposition_gold.fact_recommendation WHERE material = '1300-337-01'` returns the text of a27.
+
+---
+
+### v1/F-05 — Create the four gold views
+
+| Field | Value |
+|---|---|
+| Module / layer | `data_prep` — pipelines (TSD §4, §11.1) |
+| Type | pipeline (notebook) |
+| Size | S |
+| Depends on / related to | v1/F-04 (depends on: T-05) |
+| PRD refs | PRD-001 A.2 (review status), A.8 (worklist, Keep and Scrap evidence), A.7 (BU agreement) |
+| TSD refs | §5.2 T-08, T-09, T-10, T-11, T-12 |
+| Standards applied | BR-09, BR-12, skill:data_engineering §2, §3, references/delivery-specs.md §2 |
+
+#### 1. Context
+The app reads four gold views. They exist today; the notebook keeps their SQL in the repository and creates them when missing, so a clean schema can be rebuilt. Views are the right object type: pure SQL over small slices (`data_engineering` §2).
+
+#### 2. Related features — context from earlier work
+
+| Feature | Set | Relationship | What it built that this feature uses (exact names) | Status |
+|---|---|---|---|---|
+| v1/F-04 | v1 | depends on | `eo_disposition_gold.fact_recommendation` (cols `plant, material, recommended_route, rule_id, rework_possible, sell_back_possible, keep_possible, scrap_possible, bu_agrees`) | To do |
+| v1/F-02 | v1 | depends on | `eo_disposition_silver.scope_part` (cols `plant, material, material_desc, stock_qty, excess_value_eur, bu_disposition, bu_route`) | To do |
+
+**Rules carried over from those features:** `review_status` values are exactly `OPEN`, `ACCEPTED`, `CHANGED`, `REJECTED`; `me_decision` values in T-12 are `ACCEPTED`, `MODIFIED`, `REJECTED` and `MODIFIED` maps to `CHANGED`.
+
+#### 3. Files
+
+| Action | Path | Purpose |
+|---|---|---|
+| create | `EO-DISPOSITION-POC/pipelines/notebooks/nb_05_create_gold_views.py` | notebook that creates T-08 to T-11 |
+
+No other files may be created or changed.
+
+#### 4. Data
+
+| Table (TSD §5.2 ID) | Columns read | Columns written | Write mode |
+|---|---|---|---|
+| T-05, T-01, T-12, `consumption_mb51`, `scrap_history` | as in the view SQL below | — | — |
+| T-08 `fact_worklist` | — | view, 18 columns | `CREATE VIEW IF NOT EXISTS` |
+| T-09 `fact_keep_movement_month` | — | view, 6 columns | `CREATE VIEW IF NOT EXISTS` |
+| T-10 `fact_scrap_request` | — | view, 9 columns | `CREATE VIEW IF NOT EXISTS` |
+| T-11 `agg_bu_agreement` | — | view, 4 columns | `CREATE VIEW IF NOT EXISTS` |
+
+**Joins (this feature):**
+
+| Left | Right | Type | Condition | Filters | Expected result |
+|---|---|---|---|---|---|
+| `scope_part` s | `fact_recommendation` r | INNER | `r.plant = s.plant AND r.material = s.material` | none | 963 rows |
+| s | latest decision `cur` | LEFT | `c.plant = s.plant AND c.material = s.material` | latest row per part | one row per s |
+| `scope_part` s | `consumption_mb51` m | INNER | `m.material_key = s.material` | `m.debit_credit_ind_key = 'H'` | rows only for parts with MB51 data |
+| `scope_part` s | `scrap_history` h | INNER | `h.material = s.material` | none | rows only for parts with scrap requests |
+
+#### 5. Interfaces
+
+```python
+def fx_create_view_if_missing(view_name: str, create_sql: str) -> bool:
+    """Run `create_sql` when `view_name` does not exist. Returns True when it created the view."""
 ```
 
 #### 6. Implementation steps
 
-1. Cell Parameters: `catalog`, `schema_src`, `schema_silver`, `schema_gold` as in §3 of this file; `poc = f"{catalog}.{schema_src}"`, `silver = f"{catalog}.{schema_silver}"`, `gold = f"{catalog}.{schema_gold}"`.
-2. Cell Functions: `fx_run_sql`, `fx_check_objects_exist`.
-3. Cell Input validation: `SELECT COUNT(*) FROM {poc}.le_202604` > 0 and `SELECT COUNT(*) FROM {poc}.disposition_decision` succeeds (table exists; 0 rows is valid); raise otherwise.
-4. Cell Business logic: the statements below, one `fx_run_sql` call per statement, in this order (schemas, silver tables, gold tables, views).
-5. `fx_main()`: run the statements, then `fx_check_objects_exist(schema_silver, ["scope_part","bom_component","where_used_target","cm_price_match"], "TABLE")`, `fx_check_objects_exist(schema_gold, ["fact_recommendation","fact_route_check","dim_source_date"], "TABLE")`, `fx_check_objects_exist(schema_gold, ["fact_keep_movement_month","fact_scrap_request","fact_worklist","agg_bu_agreement"], "VIEW")`.
-6. Create `tests/integration/conftest.py` with fixture `dev_sql(query: str, params: dict | None = None) -> list[dict]` that runs a statement on the dev warehouse with `databricks-sql-connector` using environment variables `DATABRICKS_HOST`, `DATABRICKS_TOKEN`, `DATABRICKS_WAREHOUSE_ID`, and registers marker `integration`.
+1. Parameters: `catalog`, `schema_poc`, `schema_silver`, `schema_gold`.
+2. Four statements, each starting `CREATE VIEW IF NOT EXISTS {catalog}.{schema_gold}.<name> AS`; the SELECT is exactly the view definition that exists today:
 
 ```sql
-CREATE SCHEMA IF NOT EXISTS ${catalog}.eo_disposition_silver COMMENT 'EO disposition PoC: cleaned and conformed facts per part (derived, rebuilt daily by JOB-01)';
-CREATE SCHEMA IF NOT EXISTS ${catalog}.eo_disposition_gold COMMENT 'EO disposition PoC: recommendation, checks and views read by the app';
-
-CREATE TABLE IF NOT EXISTS ${silver}.scope_part (
-  plant STRING COMMENT 'SAP plant code, 8200 or 2900',
-  material STRING COMMENT 'SAP part number',
-  material_desc STRING COMMENT 'Part description from the LE report',
-  is_assembly BOOLEAN COMMENT 'Description contains ASSY or INSTL (case-insensitive)',
-  stock_qty DECIMAL(38,6) COMMENT 'On-hand quantity (LE total_valuated_stock_qty)',
-  excess_value_eur DECIMAL(38,2) COMMENT 'Excess value in EUR against 18 months of demand',
-  bu_disposition STRING COMMENT 'BU label as in the LE report; comparison only, never a rule input',
-  bu_route STRING COMMENT 'BU label mapped to KEEP_FUTURE_DEMAND, REWORK, SELL_BACK or SCRAP; NULL when not decided',
-  x_plant_material_status STRING COMMENT 'Cross-plant material status (MM03) from the LE report',
-  kpu_description STRING COMMENT 'Key product unit that owns the part',
-  vendor_desc STRING COMMENT 'Supplier name',
-  demand_18m_plant DECIMAL(38,6) COMMENT 'Demand next 18 months at this plant (LE)',
-  demand_18m_global DOUBLE COMMENT 'Demand next 18 months, all plants (LE)',
-  consumption_12m DOUBLE COMMENT 'Quantity consumed in the past 12 months (LE)',
-  has_sd_row BOOLEAN COMMENT 'A row exists in supply_demand_202605 for this plant and part',
-  has_material_plant_row BOOLEAN COMMENT 'A row exists in v_material_plant for this plant and part',
-  procurement_type STRING COMMENT 'F bought in, E made in-house',
-  last_consumption_month DATE COMMENT 'First day of the last consumption month at this plant; NULL when unknown',
-  standard_price_local DECIMAL(17,3) COMMENT 'Standard price per unit in local currency',
-  currency STRING COMMENT 'Currency of standard_price_local',
-  standard_price_eur DOUBLE COMMENT 'Standard price per unit in EUR (supply and demand data)',
-  lead_time_days DECIMAL(17,3) COMMENT 'Planned delivery time in days',
-  is_eol BOOLEAN COMMENT 'Part is end-of-life in Teamcenter',
-  ETL_LOADDATE DATE COMMENT 'Day the row was loaded',
-  SOURCE_SNAPSHOT_DATE DATE COMMENT 'Snapshot date of the LE report'
-) COMMENT 'One row per plant and part in the PoC scope (Risk, plants 8200 and 2900, excess value EUR 10,000 or more)';
-
-CREATE TABLE IF NOT EXISTS ${silver}.bom_component (
-  plant STRING COMMENT 'Plant of the part',
-  material STRING COMMENT 'Assembly part number (BOM top item)',
-  component_id STRING COMMENT 'Direct component (BOM level 1)',
-  component_qty DECIMAL(17,3) COMMENT 'Quantity of the component per one part',
-  component_price_local DECIMAL(17,3) COMMENT 'Component standard price in local currency; NULL when no price',
-  component_value_local DECIMAL(38,3) COMMENT 'Quantity x price in local currency; NULL when no price',
-  price_share DOUBLE COMMENT 'Component value / standard price of the part (both at the part plant); NULL when a price is missing',
-  has_price BOOLEAN COMMENT 'Component has a standard price above 0',
-  share_rank INT COMMENT '1 = largest share among components with a price; NULL without price',
-  is_significant BOOLEAN COMMENT 'Largest share, at least 0.40 and at least 1.4 times the second largest',
-  ETL_LOADDATE DATE COMMENT 'Day the row was loaded',
-  SOURCE_SNAPSHOT_DATE DATE COMMENT 'Load date of the BOM extract'
-) COMMENT 'Direct components (BOM level 1) of the assemblies in scope, with price share of the part';
-
-CREATE TABLE IF NOT EXISTS ${silver}.where_used_target (
-  plant STRING COMMENT 'Plant of the risk part',
-  material STRING COMMENT 'Risk part number',
-  component_id STRING COMMENT 'Significant component of the risk part',
-  target_id STRING COMMENT 'Other part that uses the component directly',
-  target_desc STRING COMMENT 'Description of the target',
-  target_component_qty DECIMAL(17,3) COMMENT 'Quantity of the component in the target',
-  target_price_local DECIMAL(17,3) COMMENT 'Target standard price in local currency of the plant',
-  target_share DOUBLE COMMENT 'Component value / target standard price; NULL when a price is missing',
-  target_demand_18m DOUBLE COMMENT 'Demand of the target at the plant, next 18 months; 0 when none',
-  has_demand BOOLEAN COMMENT 'target_demand_18m is above 0',
-  covered_units DECIMAL(38,3) COMMENT 'Units of our stock the target demand covers: least(demand, stock)',
-  covers_stock_all BOOLEAN COMMENT 'Target demand is at least our stock quantity',
-  reviewed_before BOOLEAN COMMENT 'Engineers paired the risk part and the target in the rework list',
-  target_rank INT COMMENT 'Rank among targets with demand: reviewed before, then share, then part number; NULL without demand',
-  ETL_LOADDATE DATE COMMENT 'Day the row was loaded',
-  SOURCE_SNAPSHOT_DATE DATE COMMENT 'Load date of the BOM extract'
-) COMMENT 'Where-used list of the significant component of each risk part';
-
-CREATE TABLE IF NOT EXISTS ${silver}.cm_price_match (
-  material STRING COMMENT 'ASM part number on the CM price list',
-  cm_row_no INT COMMENT 'Row number per part: lowest price first',
-  cm_name STRING COMMENT 'Contract manufacturer (mfr); often empty',
-  unit_price DECIMAL(38,6) COMMENT 'Agreed 2025 unit price as a number; currency not stated; confidential (library BR-09)',
-  unit_price_raw STRING COMMENT 'Price text as uploaded',
-  lead_time_days BIGINT COMMENT 'CM lead time',
-  is_lowest_price BOOLEAN COMMENT 'This row has the lowest price of the part',
-  ETL_LOADDATE DATE COMMENT 'Day the row was loaded',
-  SOURCE_SNAPSHOT_DATE DATE COMMENT 'Date of the CM price list'
-) COMMENT 'CM price list rows for the parts in scope';
-
-CREATE TABLE IF NOT EXISTS ${gold}.fact_recommendation (
-  plant STRING COMMENT 'Plant of the part',
-  material STRING COMMENT 'Part number',
-  recommended_route STRING COMMENT 'KEEP_FUTURE_DEMAND, REWORK, SELL_BACK_CM or SCRAP',
-  rule_id STRING COMMENT 'R1 rework, R2 sell back, R3 keep, R4 scrap',
-  reason STRING COMMENT 'Plain-text reason naming the facts used; never contains a price',
-  rework_possible BOOLEAN COMMENT 'Rule R1 is met',
-  sell_back_possible BOOLEAN COMMENT 'Rule R2 is met',
-  keep_possible BOOLEAN COMMENT 'Rule R3 is met',
-  scrap_possible BOOLEAN COMMENT 'Always true',
-  significant_component_id STRING COMMENT 'Significant component; NULL when none',
-  significant_share DOUBLE COMMENT 'Share of that component',
-  target_count INT COMMENT 'Targets with demand',
-  rework_value_kept_eur DECIMAL(38,2) COMMENT 'Excess value x least(1, target demand / stock); NULL when rework is not possible',
-  sell_back_unit_price DECIMAL(38,6) COMMENT 'Lowest CM price per unit; confidential; NULL when not on the list',
-  sell_back_recovery DECIMAL(38,2) COMMENT 'Unit price x stock quantity; confidential; price-list currency',
-  keep_value_eur DECIMAL(38,2) COMMENT 'Excess value held when kept',
-  scrap_writeoff_eur DECIMAL(38,2) COMMENT 'Excess value written off when scrapped',
-  months_of_cover DOUBLE COMMENT 'Stock / (12-month consumption / 12); NULL without consumption',
-  bu_agrees BOOLEAN COMMENT 'Recommended route family equals BU route; NULL when the BU label is not decided',
-  ETL_LOADDATE DATE COMMENT 'Day the row was loaded',
-  SOURCE_SNAPSHOT_DATE DATE COMMENT 'Snapshot date of the LE report'
-) COMMENT 'One recommendation per part from rules R1 to R4';
-
-CREATE TABLE IF NOT EXISTS ${gold}.fact_route_check (
-  plant STRING COMMENT 'Plant of the part',
-  material STRING COMMENT 'Part number',
-  route STRING COMMENT 'REWORK, SELL_BACK_CM, KEEP_FUTURE_DEMAND or SCRAP',
-  check_no INT COMMENT 'Order of the check within the route, from 1',
-  check_name STRING COMMENT 'What is checked, in business words',
-  result STRING COMMENT 'PASS, FAIL or NOT_REACHED',
-  detail STRING COMMENT 'The facts behind the result; never contains a price',
-  ETL_LOADDATE DATE COMMENT 'Day the row was loaded'
-) COMMENT 'Checks of each route per part, shown on the part review screen';
-
-CREATE TABLE IF NOT EXISTS ${gold}.dim_source_date (
-  source_name STRING COMMENT 'Name shown on screen',
-  source_table STRING COMMENT 'Table or view read',
-  source_date DATE COMMENT 'Date of the data',
-  date_note STRING COMMENT 'How the date was found',
-  ETL_LOADDATE DATE COMMENT 'Day the row was loaded'
-) COMMENT 'Date of each data source';
-
-CREATE OR REPLACE VIEW ${gold}.fact_keep_movement_month
-COMMENT 'Goods issues (MB51) per month for parts in scope; evidence for Keep only'
-AS SELECT s.plant, s.material,
-  trunc(to_date(m.posting_date, 'dd-MMM-yy'), 'MM') AS movement_month,
-  CASE WHEN CAST(m.plant_key AS STRING) = s.plant THEN 'THIS_PLANT' ELSE 'OTHER_PLANTS' END AS plant_scope,
-  CAST(-SUM(m.quantity) AS DECIMAL(38,3)) AS issued_qty,
-  COUNT(*) AS movement_count
-FROM ${silver}.scope_part s
-JOIN ${poc}.consumption_mb51 m ON m.material_key = s.material
-WHERE m.debit_credit_ind_key = 'H'
-GROUP BY s.plant, s.material, trunc(to_date(m.posting_date, 'dd-MMM-yy'), 'MM'),
-  CASE WHEN CAST(m.plant_key AS STRING) = s.plant THEN 'THIS_PLANT' ELSE 'OTHER_PLANTS' END;
-
-CREATE OR REPLACE VIEW ${gold}.fact_scrap_request
-COMMENT 'Scrap requests (ZMM_GSNIA) for the parts in scope; request_total_eur is the total of the whole request'
-AS SELECT s.plant AS part_plant, s.material, h.gsn_ia_request_id AS request_id, h.plant AS request_plant,
-  CAST(h.created_on AS DATE) AS created_date, CAST(h.pstng_date AS DATE) AS posting_date,
-  h.quantity, h.status_description AS status, h.total_extended_cost_eur AS request_total_eur
-FROM ${silver}.scope_part s
-JOIN ${poc}.scrap_history h ON h.material = s.material;
-
-CREATE OR REPLACE VIEW ${gold}.fact_worklist
-COMMENT 'Worklist row per part: facts, recommendation and current review status'
-AS WITH cur AS (
+-- fact_worklist
+WITH cur AS (
   SELECT plant, material, recommended_disposition, me_decision, final_disposition, decided_at
-  FROM ${poc}.disposition_decision
+  FROM {catalog}.{schema_poc}.disposition_decision
   QUALIFY ROW_NUMBER() OVER (PARTITION BY plant, material ORDER BY decided_at DESC, decision_id DESC) = 1)
 SELECT s.plant, s.material, s.material_desc, s.stock_qty, s.excess_value_eur,
   r.recommended_route, r.rule_id, r.rework_possible, r.sell_back_possible, r.keep_possible, r.scrap_possible,
@@ -289,38 +813,58 @@ SELECT s.plant, s.material, s.material_desc, s.stock_qty, s.excess_value_eur,
        WHEN 'REJECTED' THEN 'REJECTED' ELSE 'OPEN' END AS review_status,
   c.final_disposition, c.decided_at,
   COALESCE(c.recommended_disposition <> r.recommended_route, FALSE) AS recommendation_changed_since_review
-FROM ${silver}.scope_part s
-JOIN ${gold}.fact_recommendation r ON r.plant = s.plant AND r.material = s.material
-LEFT JOIN cur c ON c.plant = s.plant AND c.material = s.material;
+FROM {catalog}.{schema_silver}.scope_part s
+JOIN {catalog}.{schema_gold}.fact_recommendation r ON r.plant = s.plant AND r.material = s.material
+LEFT JOIN cur c ON c.plant = s.plant AND c.material = s.material
 
-CREATE OR REPLACE VIEW ${gold}.agg_bu_agreement
-COMMENT 'Agreement of the recommended route with the BU label, parts that carry a decided BU label'
-AS SELECT plant, recommended_route, COUNT(*) AS parts_with_bu_label,
+-- fact_keep_movement_month
+SELECT s.plant, s.material,
+  trunc(to_date(m.posting_date, 'dd-MMM-yy'), 'MM') AS movement_month,
+  CASE WHEN CAST(m.plant_key AS STRING) = s.plant THEN 'THIS_PLANT' ELSE 'OTHER_PLANTS' END AS plant_scope,
+  CAST(-SUM(m.quantity) AS DECIMAL(38,3)) AS issued_qty,
+  COUNT(*) AS movement_count
+FROM {catalog}.{schema_silver}.scope_part s
+JOIN {catalog}.{schema_poc}.consumption_mb51 m ON m.material_key = s.material
+WHERE m.debit_credit_ind_key = 'H'
+GROUP BY s.plant, s.material, trunc(to_date(m.posting_date, 'dd-MMM-yy'), 'MM'),
+  CASE WHEN CAST(m.plant_key AS STRING) = s.plant THEN 'THIS_PLANT' ELSE 'OTHER_PLANTS' END
+
+-- fact_scrap_request
+SELECT s.plant AS part_plant, s.material, h.gsn_ia_request_id AS request_id, h.plant AS request_plant,
+  CAST(h.created_on AS DATE) AS created_date, CAST(h.pstng_date AS DATE) AS posting_date,
+  h.quantity, h.status_description AS status, h.total_extended_cost_eur AS request_total_eur
+FROM {catalog}.{schema_silver}.scope_part s
+JOIN {catalog}.{schema_poc}.scrap_history h ON h.material = s.material
+
+-- agg_bu_agreement
+SELECT plant, recommended_route, COUNT(*) AS parts_with_bu_label,
   SUM(CASE WHEN bu_agrees THEN 1 ELSE 0 END) AS parts_agree
-FROM ${gold}.fact_recommendation WHERE bu_agrees IS NOT NULL GROUP BY plant, recommended_route;
+FROM {catalog}.{schema_gold}.fact_recommendation WHERE bu_agrees IS NOT NULL GROUP BY plant, recommended_route
 ```
-
-Constants: none beyond the parameters. `${catalog}`, `${silver}`, `${gold}`, `${poc}` are Python f-string substitutions of the parameter variables.
+3. The notebook prints, per view, `created` or `kept`. A created view gets its table comment: `Worklist row per part: facts, recommendation and current review status`, `Goods issues (MB51) per month for parts in scope; evidence for Keep only`, `Scrap requests (ZMM_GSNIA) for the parts in scope; request_total_eur is the total of the whole request`, `Agreement of the recommended route with the BU label, parts that carry a decided BU label` (set with `COMMENT ON TABLE` after creation).
+4. `fx_main`: validation (T-05 and T-12 exist) → create the four views in the order above.
 
 #### 7. Edge cases and errors
 
 | Case | Input | Expected behaviour |
 |---|---|---|
-| Source table missing | `disposition_decision` absent | the validation cell raises with the table name; nothing is created |
-| Re-run | notebook run twice | no error, tables keep their rows (`IF NOT EXISTS`), views are replaced |
-| Source column renamed | `consumption_mb51.posting_date` missing | `CREATE OR REPLACE VIEW` fails and the notebook stops with the Spark message |
+| View exists | existing view | kept, log line `fact_worklist: kept` |
+| T-12 empty | 0 rows | every part `review_status = OPEN` |
+| Two decisions for one part | same `decided_at` | the larger `decision_id` wins |
+| Part without MB51 rows | 955 parts | no row in T-09 for it |
+| Posting date text | `31-May-24` | parsed with `dd-MMM-yy` |
 
 #### 8. Acceptance criteria and tests
 
-Test file: `EO-DISPOSITION-POC/tests/integration/test_f01_objects.py` · fixtures: `dev_sql`
+Test file: `nb_01_test_data_contract.py` · fixtures: the tables.
 
 | AC ID | Given / When / Then | Test name | Fixture data | Expected |
 |---|---|---|---|---|
-| AC-F01-1 | Given NB-00 has run in dev, when `SHOW TABLES IN sandbox_others.eo_disposition_silver` and `...eo_disposition_gold` run, then the objects exist | `test_f01_ac1_objects_exist` | — | silver: `scope_part`, `bom_component`, `where_used_target`, `cm_price_match`; gold: `fact_recommendation`, `fact_route_check`, `dim_source_date`, `fact_keep_movement_month`, `fact_scrap_request`, `fact_worklist`, `agg_bu_agreement` |
-| AC-F01-2 | Given empty tables, when each view is selected with `LIMIT 1`, then no error is raised | `test_f01_ac2_views_query` | — | 4 views return 0 rows without error |
-| AC-F01-3 | Given NB-00 ran twice, when the table list is read again, then the same 11 objects exist | `test_f01_ac3_idempotent` | — | `COUNT(*) = 11` across both schemas |
+| AC-F05-1 | Given an empty T-12, when the views exist, then every worklist row is OPEN and the count of rows is 963 (a23 passes) | a23 | T-12 empty | `963` |
+| AC-F05-2 | Given T-05, when `agg_bu_agreement` is read, then 610 parts carry a decided BU label and 283 agree | a24 | T-05 | `610/283` |
+| AC-F05-3 | Given the MB51 extract, when `fact_keep_movement_month` is read, then 8 distinct parts have rows (TSD D-09) | `a_f05_mb51` (query in the pull request description) | `SELECT COUNT(DISTINCT material) FROM fact_keep_movement_month` | `8` |
 
-Integration / evaluation checks (human, dev): run NB-00 as the job service principal; expected: the notebook ends without error and the log prints "11 objects verified". Data-quality checks (row count, grain, nulls) apply to filled tables and are in v1/F-02 to v1/F-05.
+Integration / evaluation checks (run by a human in dev): run nb_05, then nb_01; a23 and a24 pass; the log shows `kept` four times when the views already exist.
 
 #### 9. Build-ready checklist (Planner self-check)
 
@@ -332,813 +876,42 @@ Integration / evaluation checks (human, dev): run NB-00 as the job service princ
 - [x] Edge cases cover empty, invalid, not-found and permission cases where relevant
 - [x] No open words (e.g., such as, appropriate, as needed, TBD, etc., choose, decide)
 
-**Out of scope for this feature:** loading any row; clustering or partitioning (tables are small); grants (done by the platform team, TSD D-04); the Python `${...}` substitutions must be f-strings, no new config files.
+**Out of scope for this feature:** Replacing or altering an existing view; column comments; any new view; materialized views; reading masked user columns.
 
-**How a human tests it:** 1) Run NB-00 in the dev workspace. 2) In the SQL editor run `SHOW TABLES IN sandbox_others.eo_disposition_gold`. 3) Run `pytest -m integration tests/integration/test_f01_objects.py`.
-
----
-
-### v1/F-02 — Build the in-scope part table (T-01)
-
-| Field | Value |
-|---|---|
-| Module / layer | `pipelines` — notebook NB-01 (TSD §4) |
-| Type | pipeline |
-| Size | M |
-| Depends on / related to | v1/F-01 (depends on) |
-| PRD refs | PRD-001 A.2 (population, FR-001, FR-002), A.3 (R3 inputs) |
-| TSD refs | §5.2 SRC-01, SRC-02, SRC-03, SRC-07, T-01; D-12, D-15, D-18, D-28 |
-| Standards applied | BR-11, BR-15, skill:data_engineering §3, §6, §7, §8, `references/notebook-style.md` §1 to §3, `references/spark-and-python.md` §1, §2, `references/delivery-specs.md` §4 |
-
-#### 1. Context
-
-T-01 is the single place where the population is cut and every fact of a part is collected, so that all later rules read one table. The BU label is stored but is never an input to any rule.
-
-#### 2. Related features — context from earlier work
-
-| Feature | Set | Relationship | What it built that this feature uses (exact names) | Status |
-|---|---|---|---|---|
-| v1/F-01 | v1 | depends on | table `eo_disposition_silver.scope_part` with the columns listed in its DDL (§6 of F-01) | To do |
-
-**Rules carried over from those features:** write mode is `INSERT OVERWRITE` of the full table; audit columns `ETL_LOADDATE`, `SOURCE_SNAPSHOT_DATE` are the last two columns.
-
-#### 3. Files
-
-| Action | Path | Purpose |
-|---|---|---|
-| create | `EO-DISPOSITION-POC/pipelines/nb_01_build_scope_part.py` | NB-01 |
-| create | `EO-DISPOSITION-POC/tests/integration/test_f02_scope_part.py` | tests for this feature |
-
-No other files may be created or changed.
-
-#### 4. Data
-
-| Table (TSD §5.2 ID) | Columns read | Columns written | Write mode |
-|---|---|---|---|
-| SRC-01 `le_202604` | `plant`, `material`, `material_desc`, `main_category`, `total_valuated_stock_qty`, `excess_value_18_months_demand`, `bu_disposition`, `x_plant_material_status`, `kpu_description`, `vendor_desc`, `18_mths_demand`, `total_global_18_months_demand`, `12_mths_consumption` | — | — |
-| SRC-02 `supply_demand_202605` | `plant` (BIGINT), `material`, `procurement_type`, `month_year_last_consumption`, `standard_price_eur` | — | — |
-| SRC-03 `v_material_plant` | `plant`, `material`, `procurement_type`, `standard_price`, `currency`, `pdt` | — | — |
-| SRC-07 `teamcenter_eol_parts` | `id` | — | — |
-| T-01 | — | all 25 columns | `INSERT OVERWRITE` (963 rows expected) |
-
-**Joins (this feature):**
-
-| Left | Right | Type | Condition | Filters | Expected result |
-|---|---|---|---|---|---|
-| `le_202604` l | `supply_demand_202605` s | LEFT | `s.material = l.material AND CAST(s.plant AS STRING) = l.plant` | none | one row per part (key unique, checked) |
-| `le_202604` l | `v_material_plant` mp | LEFT | `mp.plant = l.plant AND mp.material = l.material` | none | one row per part (key unique for plants 8200 and 2900, checked) |
-| `le_202604` l | distinct `teamcenter_eol_parts.id` e | LEFT | `e.id = l.material` | none | at most one row per part |
-
-#### 5. Interfaces
-
-**Functions added by this feature:**
-
-```python
-def fx_check_not_empty(table: str) -> None:
-    """Raise ValueError('<table> is empty') when the table has no rows."""
-
-def fx_check_unique(table: str, key_cols: list[str]) -> None:
-    """Raise ValueError('<table> key <cols> is not unique') when COUNT(*) <> COUNT(DISTINCT key)."""
-
-def fx_check_no_nulls(table: str, cols: list[str]) -> None:
-    """Raise ValueError naming table and column when a column has a NULL."""
-
-def fx_month_year_expr(col: str) -> str:
-    """Return a Spark SQL expression that turns a number like 9.2025 into DATE '2025-09-01'; NULL when the month is outside 1 to 12 or the year outside 1990 to 2100 or the input is NULL."""
-
-def fx_bu_route_expr(col: str) -> str:
-    """Return a Spark SQL CASE expression that maps a BU label to a route code (D-12)."""
-
-def fx_write_overwrite(df_sql: str, table: str) -> int:
-    """INSERT OVERWRITE the table with the query result; return the row count written."""
-```
-
-| Input | Output |
-|---|---|
-| `fx_month_year_expr("m")` with m = 9.2025 | `DATE '2025-09-01'` |
-| m = 6.201 | `DATE '2010-06-01'` |
-| m = 13.2025 | NULL |
-| `fx_bu_route_expr` with `'Sell to Vendor'` | `'SELL_BACK'` |
-| with `'Pending Review'` | NULL |
-
-#### 6. Implementation steps
-
-1. Parameters: as in §3 of this file plus `targets = {"table": f"{silver}.scope_part"}`.
-2. Functions: the six above (all start with `fx_`).
-3. Input validation cell: `fx_check_not_empty` for `le_202604`, `supply_demand_202605`, `v_material_plant`, `teamcenter_eol_parts`; `fx_check_unique("{poc}.supply_demand_202605", ["plant","material"])`; `fx_check_unique("{poc}.le_202604", ["plant_part"])`.
-4. Business logic: `fx_month_year_expr(col)` returns
-   `CASE WHEN {col} IS NULL THEN NULL WHEN floor({col}) BETWEEN 1 AND 12 AND round(({col} - floor({col})) * 10000) BETWEEN 1990 AND 2100 THEN make_date(CAST(round(({col} - floor({col})) * 10000) AS INT), CAST(floor({col}) AS INT), 1) END`.
-   `fx_bu_route_expr(col)` returns a CASE on `lower(trim({col}))`: `'opportunity for future demand'` → `'KEEP_FUTURE_DEMAND'`; `'rework'` → `'REWORK'`; `'sell to cm'`, `'sellback to cm'`, `'sell to vendor'`, `'sellback to vendor'` → `'SELL_BACK'`; `'proposed to scrap'` → `'SCRAP'`; ELSE NULL.
-5. The query written to T-01 (parameters as `:name` are replaced by Python f-string values from the parameter cell):
-
-```sql
-SELECT l.plant, l.material, l.material_desc,
-  (upper(l.material_desc) LIKE '%ASSY%' OR upper(l.material_desc) LIKE '%INSTL%') AS is_assembly,
-  l.total_valuated_stock_qty AS stock_qty,
-  CAST(l.excess_value_18_months_demand AS DECIMAL(38,2)) AS excess_value_eur,
-  l.bu_disposition, {bu_route_expr} AS bu_route,
-  l.x_plant_material_status, l.kpu_description, l.vendor_desc,
-  l.`18_mths_demand` AS demand_18m_plant, l.total_global_18_months_demand AS demand_18m_global,
-  l.`12_mths_consumption` AS consumption_12m,
-  (s.material IS NOT NULL) AS has_sd_row, (mp.material IS NOT NULL) AS has_material_plant_row,
-  COALESCE(mp.procurement_type, s.procurement_type) AS procurement_type,
-  {month_year_expr} AS last_consumption_month,
-  mp.standard_price AS standard_price_local, mp.currency, s.standard_price_eur,
-  mp.pdt AS lead_time_days, (e.id IS NOT NULL) AS is_eol,
-  current_date() AS ETL_LOADDATE, DATE'2026-04-30' AS SOURCE_SNAPSHOT_DATE
-FROM {poc}.le_202604 l
-LEFT JOIN {poc}.supply_demand_202605 s ON s.material = l.material AND CAST(s.plant AS STRING) = l.plant
-LEFT JOIN {poc}.v_material_plant mp ON mp.plant = l.plant AND mp.material = l.material
-LEFT JOIN (SELECT DISTINCT id FROM {poc}.teamcenter_eol_parts) e ON e.id = l.material
-WHERE l.main_category = 'Risk' AND l.plant IN ('8200','2900') AND l.excess_value_18_months_demand >= 10000
-```
-   (`{month_year_expr}` is `fx_month_year_expr("s.month_year_last_consumption")`; `DATE'2026-04-30'` is `le_snapshot_date`.)
-6. `fx_main()`: validation, `fx_write_overwrite(query, targets["table"])`, then `fx_check_unique(table, ["plant","material"])`, `fx_check_no_nulls(table, ["plant","material","excess_value_eur"])`, log `rows in = SELECT COUNT(*) from the filtered LE slice`, `rows out = returned count`; raise when they differ.
-
-Constants: `scope_plants = ("8200","2900")`, `min_excess_eur = 10000`, `le_snapshot_date = "2026-04-30"` (parameter cell).
-
-#### 7. Edge cases and errors
-
-| Case | Input | Expected behaviour |
-|---|---|---|
-| No supply-and-demand row | part without a row (120 parts) | `has_sd_row = false`, `last_consumption_month` NULL, `standard_price_eur` NULL; the part is kept |
-| No material-master row | 18 parts | `has_material_plant_row = false`, price columns NULL; the part is kept |
-| Duplicate key in supply and demand | any | validation raises before any write |
-| Month number out of range | `13.2025` | `last_consumption_month` NULL |
-
-#### 8. Acceptance criteria and tests
-
-Test file: `EO-DISPOSITION-POC/tests/integration/test_f02_scope_part.py` · fixtures: `dev_sql`
-
-| AC ID | Given / When / Then | Test name | Fixture data | Expected |
-|---|---|---|---|---|
-| AC-F02-1 | Given NB-01 ran, when counting T-01, then the population matches (proves PRD A.2) | `test_f02_ac1_population` | `SELECT plant, COUNT(*) n, ROUND(SUM(excess_value_eur)) ev FROM scope_part GROUP BY plant` | 8200: 729; 2900: 234; total excess `43456747` |
-| AC-F02-2 | Given T-01, when selecting the golden example 1 row, then its facts match | `test_f02_ac2_golden_example_1` | `plant='8200' AND material='1240-730-01'` | `ROUND(excess_value_eur)=337325`, `stock_qty=3`, `is_assembly=true`, `bu_route='REWORK'`, `last_consumption_month=DATE'2025-03-01'`, `is_eol=false`, `standard_price_local=167921.010`, `currency='SGD'`, `procurement_type='F'` |
-| AC-F02-3 | Given T-01, when checking quality, then the grain is unique and keys have no nulls | `test_f02_ac3_quality` | `COUNT(*) = COUNT(DISTINCT plant, material)` | 963 = 963; null keys 0 |
-| AC-F02-4 | Given T-01, when counting flags, then the known data gaps show | `test_f02_ac4_gaps` | counts of `is_assembly`, `has_sd_row = false`, `has_material_plant_row = false`, `last_consumption_month IS NOT NULL` | 183; 120; 18; 626 |
-
-Integration / evaluation checks (human, dev): `SELECT bu_route, COUNT(*) FROM sandbox_others.eo_disposition_silver.scope_part GROUP BY bu_route`; expected rows add up to 963 and the NULL group holds the "not decided" labels (Pending Review 242, Low Dollar Inventory Review Required 105, BOM Update 3, Dekit 3 = 353).
-
-#### 9. Build-ready checklist (Planner self-check)
-
-- [x] Every related feature (this set or earlier sets) is listed in §2 with the exact names this feature uses
-- [x] Every path, table, column, API, agent and config key exists in the TSD, in §2, or earlier in this feature
-- [x] Every join is written out in §4 (tables, type, condition, filters, expected result)
-- [x] Every step is exact; SQL given for non-trivial logic; all constants have values
-- [x] Every acceptance criterion has a test with literal fixture data and expected output
-- [x] Edge cases cover empty, invalid, not-found and permission cases where relevant
-- [x] No open words (e.g., such as, appropriate, as needed, TBD, etc., choose, decide)
-
-**Out of scope for this feature:** any rule R1 to R4, any use of `bu_route` as a filter, reading MB51 or `v_bom`, creating helper tables.
-
-**How a human tests it:** 1) Run NB-01 in dev. 2) Run `SELECT * FROM sandbox_others.eo_disposition_silver.scope_part WHERE material = '1240-730-01'`. 3) Run `pytest -m integration tests/integration/test_f02_scope_part.py`.
+**How a human tests it:** 1) Run `nb_05_create_gold_views`. 2) Run `nb_01_test_data_contract`. 3) `SELECT review_status, COUNT(*) FROM sandbox_others.eo_disposition_gold.fact_worklist GROUP BY 1` returns `OPEN | 963`.
 
 ---
 
-### v1/F-03 — Build the rework evidence (T-02, T-03)
+### v1/F-06 — Schedule JOB-01 and bundle it
 
 | Field | Value |
 |---|---|
-| Module / layer | `pipelines` — notebook NB-02 (TSD §4) |
-| Type | pipeline |
-| Size | M |
-| Depends on / related to | v1/F-01, v1/F-02 (depends on) |
-| PRD refs | PRD-001 A.3 R1 (steps 1 to 4), A.4, A.6, A.9 |
-| TSD refs | §5.2 SRC-02 to SRC-05, T-01 to T-03; D-05, D-08, D-23 |
-| Standards applied | BR-13, BR-14, BR-15, skill:data_engineering §2, §5, §7, `references/notebook-style.md` §1 to §5, `references/spark-and-python.md` §3, §5 (engine: Spark SQL; plain Python only in `fx_significant_flags` on lists of at most 51 numbers, used by NB-05 tests) |
-
-#### 1. Context
-
-Rule R1 needs the direct components of each assembly, the one that dominates the price, and the other parts that use it. This is the only feature that reads the huge BOM view, and it reads it only for the part list from T-01 (library BR-13, BR-14).
-
-#### 2. Related features — context from earlier work
-
-| Feature | Set | Relationship | What it built that this feature uses (exact names) | Status |
-|---|---|---|---|---|
-| v1/F-01 | v1 | depends on | tables `eo_disposition_silver.bom_component`, `eo_disposition_silver.where_used_target` (DDL in F-01 §6) | To do |
-| v1/F-02 | v1 | depends on | table `eo_disposition_silver.scope_part` columns `plant`, `material`, `is_assembly`, `stock_qty`, `standard_price_local` | To do |
-
-**Rules carried over from those features:** `INSERT OVERWRITE` of full tables; function names `fx_check_not_empty`, `fx_check_unique`, `fx_check_no_nulls`, `fx_write_overwrite` have the same signatures as in v1/F-02 §5 and are re-declared in this notebook (functions are never copied between notebooks by import; the notebook declares its own `fx_` helpers).
-
-#### 3. Files
-
-| Action | Path | Purpose |
-|---|---|---|
-| create | `EO-DISPOSITION-POC/pipelines/nb_02_build_rework_evidence.py` | NB-02 |
-| create | `EO-DISPOSITION-POC/tests/integration/test_f03_rework_evidence.py` | data assertions |
-| create | `EO-DISPOSITION-POC/tests/unit/pipelines/test_f03_bom_filters.py` | static check of the BOM filter rule |
-
-No other files may be created or changed.
-
-#### 4. Data
-
-| Table (TSD §5.2 ID) | Columns read | Columns written | Write mode |
-|---|---|---|---|
-| T-01 | `plant`, `material`, `is_assembly`, `stock_qty`, `standard_price_local` | — | — |
-| SRC-04 `v_bom` | `top_level_id`, `parent_id`, `child_id`, `level`, `child_quantity`, `etl_loaddate` | — | — |
-| SRC-03 `v_material_plant` | `plant`, `material`, `standard_price`, `material_desc` | — | — |
-| SRC-02 `supply_demand_202605` | `plant`, `material`, `material_description`, `quantity_required_demand` | — | — |
-| SRC-05 `rework_old_new_part` | `old_pn`, `new_pn`, `plant` (BIGINT) | — | — |
-| T-02 | — | all 12 columns | `INSERT OVERWRITE` (about 7,700 rows) |
-| T-03 | — | all 16 columns | `INSERT OVERWRITE` |
-
-**Joins (this feature):**
-
-| Left | Right | Type | Condition | Filters | Expected result |
-|---|---|---|---|---|---|
-| T-01 s (assemblies) | `v_bom` b (level 1) | INNER | `b.top_level_id = s.material` | `b.level = 1`; `s.is_assembly`; BOM rows de-duplicated on (`top_level_id`, `child_id`) with `MAX(child_quantity)` | one row per part and direct component |
-| components | `v_material_plant` pp (part) | LEFT | `pp.plant = s.plant AND pp.material = s.material AND pp.standard_price > 0` | none | part price, one row |
-| components | `v_material_plant` cp (component) | LEFT | `cp.plant = s.plant AND cp.material = component_id AND cp.standard_price > 0` | none | component price or NULL |
-| T-02 significant components | `v_bom` w (where-used) | INNER | `w.child_id = sig.component_id` | `w.level = 1`; `w.top_level_id <> sig.material`; de-duplicated on (`top_level_id`, `child_id`) | one row per target |
-| targets | `supply_demand_202605` d | LEFT | `d.material = target_id AND CAST(d.plant AS STRING) = sig.plant` | none | target demand or NULL |
-| targets | `v_material_plant` tp | LEFT | `tp.plant = sig.plant AND tp.material = target_id` | none | target price |
-| targets | `rework_old_new_part` r | LEFT | `r.old_pn = sig.material AND r.new_pn = target_id AND CAST(r.plant AS STRING) = sig.plant` | none | reviewed-before flag |
-
-#### 5. Interfaces
-
-**Functions added by this feature:**
-
-```python
-def fx_significant_flags(shares: list[float | None], min_share: float = 0.40, min_ratio: float = 1.4) -> list[bool]:
-    """For the price shares of one part's components (None = no price) return one flag per input position: True only for the largest share when it is >= min_share and >= min_ratio * the second largest share (0 when there is no second). Ties for the largest give all False."""
-
-def fx_write_overwrite(df_sql: str, table: str) -> int:
-    """INSERT OVERWRITE the table with the query result; return the row count written."""
-
-def fx_check_bom_filter(statement: str) -> None:
-    """Raise ValueError when a statement that reads v_bom has no filter on top_level_id or child_id."""
-```
-
-`fx_significant_flags` is the Python statement of the rule; the SQL in step 4 implements the same rule with window functions and NB-05 (v1/F-06) tests both on the same cases.
-
-| Input | Output |
-|---|---|
-| `[0.473, 0.323, 0.047, 0.039]` | `[True, False, False, False]` (0.473 >= 0.40 and 0.473 >= 1.4 x 0.323 = 0.452) |
-| `[0.45, 0.40, 0.05]` | `[False, False, False]` (0.45 < 1.4 x 0.40) |
-| `[0.38, 0.02]` | `[False, False]` (below 0.40) |
-| `[None, 0.60]` | `[False, True]` (a missing price is not a share) |
-
-#### 6. Implementation steps
-
-1. Parameters: common values, plus `significant_min_share = 0.40`, `significant_min_ratio = 1.4`, `sensitivity = [(0.35, 1.3), (0.45, 1.5)]`, `t02 = f"{silver}.bom_component"`, `t03 = f"{silver}.where_used_target"`.
-2. Functions: `fx_check_not_empty`, `fx_check_unique`, `fx_write_overwrite`, `fx_check_bom_filter`, `fx_significant_flags`.
-3. Validation cell: T-01 not empty; `SELECT COUNT(*) FROM T-01 WHERE is_assembly` > 0; `fx_check_bom_filter` on both BOM statements below (the check searches for `top_level_id IN` or `child_id IN`).
-4. Business logic, T-02 (statement 1). Library BR-14: filter on `top_level_id` with the part list, never a scan.
-
-```sql
-WITH parts AS (SELECT plant, material, standard_price_local AS part_price FROM {silver}.scope_part WHERE is_assembly),
-comp AS (
-  SELECT top_level_id AS material, child_id AS component_id, MAX(child_quantity) AS component_qty, MAX(etl_loaddate) AS bom_load
-  FROM {poc}.v_bom
-  WHERE level = 1 AND top_level_id IN (SELECT material FROM parts)
-  GROUP BY top_level_id, child_id),
-priced AS (
-  SELECT p.plant, c.material, c.component_id, c.component_qty, c.bom_load, p.part_price,
-    CASE WHEN cp.standard_price > 0 THEN cp.standard_price END AS component_price_local
-  FROM parts p JOIN comp c ON c.material = p.material
-  LEFT JOIN {poc}.v_material_plant cp ON cp.plant = p.plant AND cp.material = c.component_id),
-shares AS (
-  SELECT *, CASE WHEN component_price_local IS NOT NULL THEN component_qty * component_price_local END AS component_value_local,
-    CASE WHEN component_price_local IS NOT NULL AND part_price > 0 THEN component_qty * component_price_local / part_price END AS price_share
-  FROM priced),
-ranked AS (
-  SELECT *, CASE WHEN price_share IS NOT NULL THEN ROW_NUMBER() OVER (PARTITION BY plant, material ORDER BY price_share DESC, component_id) END AS share_rank,
-    LEAD(price_share) OVER (PARTITION BY plant, material ORDER BY price_share DESC NULLS LAST, component_id) AS next_share
-  FROM shares)
-SELECT plant, material, component_id, component_qty, component_price_local, component_value_local, price_share,
-  (component_price_local IS NOT NULL) AS has_price, share_rank,
-  COALESCE(share_rank = 1 AND price_share >= {significant_min_share} AND price_share >= {significant_min_ratio} * COALESCE(next_share, 0), FALSE) AS is_significant,
-  current_date() AS ETL_LOADDATE, to_date(bom_load) AS SOURCE_SNAPSHOT_DATE
-FROM ranked
-```
-   (`parts.part_price` NULL or 0 gives NULL shares and no significant component: the part gets no rework option and v1/F-05 writes the check detail "Standard price missing".) `ties` for the largest share: `ROW_NUMBER` breaks ties by `component_id`, and `next_share` equal to the largest share fails the ratio test, so ties give no significant component.
-5. Business logic, T-03 (statement 2):
-
-```sql
-WITH sig AS (SELECT b.plant, b.material, b.component_id, b.component_price_local, s.stock_qty
-             FROM {silver}.bom_component b JOIN {silver}.scope_part s ON s.plant = b.plant AND s.material = b.material
-             WHERE b.is_significant),
-wu AS (
-  SELECT top_level_id AS target_id, child_id AS component_id, MAX(child_quantity) AS target_component_qty, MAX(etl_loaddate) AS bom_load
-  FROM {poc}.v_bom
-  WHERE level = 1 AND child_id IN (SELECT component_id FROM sig)
-  GROUP BY top_level_id, child_id),
-t AS (
-  SELECT sig.plant, sig.material, sig.component_id, wu.target_id, wu.target_component_qty, wu.bom_load, sig.component_price_local, sig.stock_qty,
-    COALESCE(d.material_description, tp.material_desc) AS target_desc,
-    CASE WHEN tp.standard_price > 0 THEN tp.standard_price END AS target_price_local,
-    COALESCE(d.quantity_required_demand, 0) AS target_demand_18m,
-    (r.new_pn IS NOT NULL) AS reviewed_before
-  FROM sig JOIN wu ON wu.component_id = sig.component_id AND wu.target_id <> sig.material
-  LEFT JOIN {poc}.supply_demand_202605 d ON d.material = wu.target_id AND CAST(d.plant AS STRING) = sig.plant
-  LEFT JOIN {poc}.v_material_plant tp ON tp.plant = sig.plant AND tp.material = wu.target_id
-  LEFT JOIN (SELECT DISTINCT old_pn, new_pn, CAST(plant AS STRING) AS plant FROM {poc}.rework_old_new_part) r
-         ON r.old_pn = sig.material AND r.new_pn = wu.target_id AND r.plant = sig.plant),
-f AS (
-  SELECT *, CASE WHEN target_price_local IS NOT NULL AND component_price_local IS NOT NULL
-                 THEN target_component_qty * component_price_local / target_price_local END AS target_share,
-    (target_demand_18m > 0) AS has_demand FROM t)
-SELECT plant, material, component_id, target_id, target_desc, target_component_qty, target_price_local, target_share,
-  target_demand_18m, has_demand,
-  CAST(LEAST(target_demand_18m, stock_qty) AS DECIMAL(38,3)) AS covered_units,
-  (target_demand_18m >= stock_qty) AS covers_stock_all, reviewed_before,
-  CASE WHEN has_demand THEN ROW_NUMBER() OVER (PARTITION BY plant, material, has_demand ORDER BY reviewed_before DESC, target_share DESC NULLS LAST, target_id) END AS target_rank,
-  current_date() AS ETL_LOADDATE, to_date(bom_load) AS SOURCE_SNAPSHOT_DATE
-FROM f
-```
-   The component price comes from the risk part's plant (`sig.component_price_local`); the target's share is the component value inside the target divided by the target's own standard price (PRD A.3 R1 step 4).
-6. `fx_main()`: validation; write T-02; write T-03; log row counts; `fx_check_unique(t02, ["plant","material","component_id"])`; `fx_check_unique(t03, ["plant","material","component_id","target_id"])`; log the sensitivity: for each pair in `sensitivity` and for the default, the number of parts with a significant component and with at least one target that has demand, computed with the SQL of step 4 re-evaluated with the pair's values on the T-02 shares (query on T-02: window over `price_share`); the default must print 40 parts with a significant component.
-7. `tests/unit/pipelines/test_f03_bom_filters.py`: reads the text of `nb_02_build_rework_evidence.py` and asserts every occurrence of `v_bom` in a `FROM` clause is followed within 200 characters by `top_level_id IN` or `child_id IN`.
-
-Constants: `significant_min_share = 0.40`, `significant_min_ratio = 1.4` (TSD D-05).
-
-#### 7. Edge cases and errors
-
-| Case | Input | Expected behaviour |
-|---|---|---|
-| Assembly without BOM rows | 21 of the 183 assemblies (162 have a BOM) | no T-02 rows for it; v1/F-05 shows Rework check 2 as FAIL |
-| Part standard price missing or 0 | part without `v_material_plant` row | `price_share` NULL for all components, `is_significant` false |
-| Component without price | component not in `v_material_plant` | `has_price = false`, `price_share` NULL, never significant |
-| Two components with the same largest share | tie | no significant component |
-| Target not in supply and demand | no row | `target_demand_18m = 0`, `has_demand = false` |
-| Risk part is itself a user of its component | `top_level_id = material` | excluded by `wu.target_id <> sig.material` |
-
-#### 8. Acceptance criteria and tests
-
-Test file: `EO-DISPOSITION-POC/tests/integration/test_f03_rework_evidence.py` · fixtures: `dev_sql`
-
-| AC ID | Given / When / Then | Test name | Fixture data | Expected |
-|---|---|---|---|---|
-| AC-F03-1 | Given NB-02 ran, when reading golden example 1 in T-02 (proves PRD A.3 R1 step 2) | `test_f03_ac1_example_1_component` | `plant='8200' AND material='1240-730-01'` | 51 components; row `component_id='1213-418-01'`: `component_qty=1.000`, `component_price_local=79502.740`, `ROUND(price_share,3)=0.473`, `share_rank=1`, `is_significant=true`; row `1183-709-01`: `ROUND(price_share,3)=0.323`, `is_significant=false` |
-| AC-F03-2 | Given T-02, when reading golden example 2 | `test_f03_ac2_example_2_component` | `plant='8200' AND material='1300-337-01'` | `1213-418-01`: `ROUND(price_share,3)=0.551`, `is_significant=true` |
-| AC-F03-3 | Given T-03, when reading targets of example 1 (proves PRD A.4 case 1) | `test_f03_ac3_example_1_targets` | `plant='8200' AND material='1240-730-01'` | targets with `has_demand=true`: 9, including `1265-550-01` (`target_demand_18m=11.0`, `covers_stock_all=true`) and `1276-172-01` (`4.0`, `covers_stock_all=true`); `1272-083-01` exists with `has_demand=false`; all `reviewed_before=false` |
-| AC-F03-4 | Given T-03, when reading targets of example 2 (proves PRD A.4 case 2) | `test_f03_ac4_example_2_targets` | `plant='8200' AND material='1300-337-01'` | `1210-288-01`, `1223-482-01`, `1281-196-01`, `1265-550-01`, `1316-789-01` all `reviewed_before=true` and `has_demand=true`, `target_rank` 1 to 5 |
-| AC-F03-5 | Given T-02 and T-03, when checking quality, then grain is unique, not empty, and the default rule gives 40 parts | `test_f03_ac5_quality` | `COUNT(DISTINCT plant, material) WHERE is_significant` | 40; both tables > 0 rows; `COUNT(*) = COUNT(DISTINCT plant, material, component_id)` on T-02 |
-
-Unit test: `test_f03_bom_filters` passes (every `v_bom` read has a filter). Integration / evaluation checks (human, dev): run NB-02; the log prints the sensitivity table; paste it in the pull request (TSD D-05).
-
-#### 9. Build-ready checklist (Planner self-check)
-
-- [x] Every related feature (this set or earlier sets) is listed in §2 with the exact names this feature uses
-- [x] Every path, table, column, API, agent and config key exists in the TSD, in §2, or earlier in this feature
-- [x] Every join is written out in §4 (tables, type, condition, filters, expected result)
-- [x] Every step is exact; SQL given for non-trivial logic; all constants have values
-- [x] Every acceptance criterion has a test with literal fixture data and expected output
-- [x] Edge cases cover empty, invalid, not-found and permission cases where relevant
-- [x] No open words (e.g., such as, appropriate, as needed, TBD, etc., choose, decide)
-
-**Out of scope for this feature:** BOM levels 2 and deeper; reading any BOM file or CS12 / CS15 export; scanning or counting `v_bom` without a filter; recommending anything; tuning the thresholds.
-
-**How a human tests it:** 1) Run NB-02 (expected: a few minutes). 2) Query `SELECT * FROM sandbox_others.eo_disposition_silver.where_used_target WHERE material = '1240-730-01' ORDER BY target_rank`. 3) Run `pytest -m integration tests/integration/test_f03_rework_evidence.py`.
-
----
-
-### v1/F-04 — Build the CM price match (T-04)
-
-| Field | Value |
-|---|---|
-| Module / layer | `pipelines` — notebook NB-03 (TSD §4) |
-| Type | pipeline |
-| Size | S |
-| Depends on / related to | v1/F-01, v1/F-02 (depends on) |
-| PRD refs | PRD-001 A.3 R2, A.8 Sell back |
-| TSD refs | §5.2 SRC-06, T-04; D-06, D-10 |
-| Standards applied | BR-09 (price is confidential, labelled in the column comment), skill:data_engineering §3, §6, §7, `references/notebook-style.md` §1 to §3 |
-
-#### 1. Context
-
-Rule R2 asks whether a part is on the CM price list. The price is stored as text with thousands separators, so this notebook turns it into a number and ranks the rows per part.
-
-#### 2. Related features — context from earlier work
-
-| Feature | Set | Relationship | What it built that this feature uses (exact names) | Status |
-|---|---|---|---|---|
-| v1/F-01 | v1 | depends on | table `eo_disposition_silver.cm_price_match` | To do |
-| v1/F-02 | v1 | depends on | table `eo_disposition_silver.scope_part` column `material` | To do |
-
-**Rules carried over from those features:** `INSERT OVERWRITE` of the full table; audit columns last.
-
-#### 3. Files
-
-| Action | Path | Purpose |
-|---|---|---|
-| create | `EO-DISPOSITION-POC/pipelines/nb_03_build_cm_price.py` | NB-03 |
-| create | `EO-DISPOSITION-POC/tests/integration/test_f04_cm_price.py` | data assertions |
-
-No other files may be created or changed.
-
-#### 4. Data
-
-| Table (TSD §5.2 ID) | Columns read | Columns written | Write mode |
-|---|---|---|---|
-| SRC-06 `cm_price_list_2025` | `asm_part_no`, `mfr`, `unit_price_2025`, `lead_time` | — | — |
-| T-01 | `material` | — | — |
-| T-04 | — | all 9 columns | `INSERT OVERWRITE` (31 parts) |
-
-**Joins (this feature):**
-
-| Left | Right | Type | Condition | Filters | Expected result |
-|---|---|---|---|---|---|
-| `cm_price_list_2025` c | distinct `scope_part.material` s | INNER | `c.asm_part_no = s.material` | none | the CM rows of parts in scope |
-
-#### 5. Interfaces
-
-```python
-def fx_check_not_empty(table: str) -> None:
-    """Raise ValueError('<table> is empty') when the table has no rows."""
-
-def fx_write_overwrite(df_sql: str, table: str) -> int:
-    """INSERT OVERWRITE the table with the query result; return the row count written."""
-```
-
-| Input | Output |
-|---|---|
-| price text `23,321.5011` | `unit_price = 23321.501100` |
-| price text `` (empty) or `n/a` | `unit_price = NULL` |
-
-#### 6. Implementation steps
-
-1. Parameters: common values plus `t04 = f"{silver}.cm_price_match"`, `cm_date = "2025-11-04"`.
-2. Functions: `fx_check_not_empty`, `fx_write_overwrite`.
-3. Validation: `fx_check_not_empty` for `cm_price_list_2025` and T-01.
-4. Query:
-
-```sql
-WITH m AS (
-  SELECT c.asm_part_no AS material, c.mfr AS cm_name, c.unit_price_2025 AS unit_price_raw, c.lead_time AS lead_time_days,
-    try_cast(regexp_replace(trim(c.unit_price_2025), ',', '') AS DECIMAL(38,6)) AS unit_price
-  FROM {poc}.cm_price_list_2025 c
-  WHERE c.asm_part_no IN (SELECT material FROM {silver}.scope_part))
-SELECT material,
-  CAST(ROW_NUMBER() OVER (PARTITION BY material ORDER BY unit_price ASC NULLS LAST, cm_name ASC NULLS LAST) AS INT) AS cm_row_no,
-  cm_name, unit_price, unit_price_raw, lead_time_days,
-  (unit_price IS NOT NULL AND ROW_NUMBER() OVER (PARTITION BY material ORDER BY unit_price ASC NULLS LAST, cm_name ASC NULLS LAST) = 1) AS is_lowest_price,
-  current_date() AS ETL_LOADDATE, DATE'2025-11-04' AS SOURCE_SNAPSHOT_DATE
-FROM m
-```
-5. `fx_main()`: validation, `fx_write_overwrite`, then assert `COUNT(*) = COUNT(DISTINCT material, cm_row_no)`; log rows in and out.
-
-Constants: `cm_date = "2025-11-04"`.
-
-#### 7. Edge cases and errors
-
-| Case | Input | Expected behaviour |
-|---|---|---|
-| Price text not a number | `n/a` | `unit_price` NULL, the row is kept (the part is still "on the list") |
-| Part with two rows | two prices | `cm_row_no` 1 = lowest price; none of the 31 in-scope parts has two rows today |
-| Part not on the list | any | no row |
-
-#### 8. Acceptance criteria and tests
-
-Test file: `EO-DISPOSITION-POC/tests/integration/test_f04_cm_price.py` · fixtures: `dev_sql`
-
-| AC ID | Given / When / Then | Test name | Fixture data | Expected |
-|---|---|---|---|---|
-| AC-F04-1 | Given NB-03 ran, when counting parts, then 31 parts of T-01 are on the list | `test_f04_ac1_part_count` | `COUNT(DISTINCT material)` | 31 |
-| AC-F04-2 | Given T-04, when reading the golden CM row | `test_f04_ac2_price_parse` | `material='1193-264-01'` | `cm_row_no=1`, `unit_price=23321.501100`, `unit_price_raw='23,321.5011'`, `cm_name IS NULL`, `lead_time_days=11`, `is_lowest_price=true` |
-| AC-F04-3 | Given T-04, when checking quality, then the grain is unique and `material` has no nulls | `test_f04_ac3_quality` | `COUNT(*) = COUNT(DISTINCT material, cm_row_no)` | true; null materials 0 |
-| AC-F04-4 | Given T-04, when reading `1239-158-01` (BU label Sell to CM) | `test_f04_ac4_not_on_list` | `material='1239-158-01'` | 0 rows (the BU label is not an input) |
-
-Integration / evaluation checks (human, dev): `SELECT COUNT(*) FROM sandbox_others.eo_disposition_silver.cm_price_match WHERE unit_price IS NULL`; expected 0.
-
-#### 9. Build-ready checklist (Planner self-check)
-
-- [x] Every related feature (this set or earlier sets) is listed in §2 with the exact names this feature uses
-- [x] Every path, table, column, API, agent and config key exists in the TSD, in §2, or earlier in this feature
-- [x] Every join is written out in §4 (tables, type, condition, filters, expected result)
-- [x] Every step is exact; SQL given for non-trivial logic; all constants have values
-- [x] Every acceptance criterion has a test with literal fixture data and expected output
-- [x] Edge cases cover empty, invalid, not-found and permission cases where relevant
-- [x] No open words (e.g., such as, appropriate, as needed, TBD, etc., choose, decide)
-
-**Out of scope for this feature:** currency conversion (the list has no currency, TSD D-10); hiding prices (done by the API in v2); matching on CM name.
-
-**How a human tests it:** 1) Run NB-03 in dev. 2) Run `SELECT * FROM sandbox_others.eo_disposition_silver.cm_price_match WHERE material = '1193-264-01'`. 3) Run `pytest -m integration tests/integration/test_f04_cm_price.py`.
-
----
-
-### v1/F-05 — Build the recommendation, checks and source dates (T-05, T-06, T-10)
-
-| Field | Value |
-|---|---|
-| Module / layer | `pipelines` — notebook NB-04 (TSD §4) |
-| Type | pipeline |
-| Size | M |
-| Depends on / related to | v1/F-02, v1/F-03, v1/F-04 (depends on) |
-| PRD refs | PRD-001 A.3 (R1 to R4, "Also"), A.4, A.6 (source dates), A.7, A.8 (route outcomes) |
-| TSD refs | §5.2 T-01 to T-06, T-10; D-09, D-11, D-12, D-15, D-21 |
-| Standards applied | BR-09, BR-11, BR-12, skill:data_engineering §3, §6, §7, `references/notebook-style.md` §1 to §7, `references/delivery-specs.md` §4 |
-
-#### 1. Context
-
-This notebook applies the four rules in order, writes the recommendation with its reason, the possibility and money outcome of every route, and the checks that the part review screen lists per route. The BU label is only compared at the end.
-
-#### 2. Related features — context from earlier work
-
-| Feature | Set | Relationship | What it built that this feature uses (exact names) | Status |
-|---|---|---|---|---|
-| v1/F-02 | v1 | depends on | `scope_part` columns `plant`, `material`, `material_desc`, `is_assembly`, `stock_qty`, `excess_value_eur`, `bu_route`, `has_sd_row`, `has_material_plant_row`, `last_consumption_month`, `consumption_12m`, `is_eol`, `standard_price_local`, `SOURCE_SNAPSHOT_DATE`; function `fx_check_unique`, `fx_check_not_empty`, `fx_write_overwrite` (same signatures, re-declared) | To do |
-| v1/F-03 | v1 | depends on | `bom_component` columns `plant`, `material`, `component_id`, `price_share`, `is_significant`, `has_price`, `SOURCE_SNAPSHOT_DATE`; `where_used_target` columns `plant`, `material`, `target_id`, `has_demand`, `target_demand_18m`, `reviewed_before` | To do |
-| v1/F-04 | v1 | depends on | `cm_price_match` columns `material`, `cm_row_no`, `cm_name`, `unit_price`, `is_lowest_price`, `SOURCE_SNAPSHOT_DATE` | To do |
-| v1/F-01 | v1 | depends on | tables `fact_recommendation`, `fact_route_check`, `dim_source_date` (DDL in F-01 §6) | To do |
-
-**Rules carried over from those features:** route codes are exactly `KEEP_FUTURE_DEMAND`, `REWORK`, `SELL_BACK_CM`, `SCRAP`; BU route codes are `KEEP_FUTURE_DEMAND`, `REWORK`, `SELL_BACK`, `SCRAP` (v1/F-02); `INSERT OVERWRITE` of full tables.
-
-#### 3. Files
-
-| Action | Path | Purpose |
-|---|---|---|
-| create | `EO-DISPOSITION-POC/pipelines/nb_04_build_recommendation.py` | NB-04 |
-| create | `EO-DISPOSITION-POC/tests/integration/test_f05_recommendation.py` | data assertions |
-
-No other files may be created or changed.
-
-#### 4. Data
-
-| Table (TSD §5.2 ID) | Columns read | Columns written | Write mode |
-|---|---|---|---|
-| T-01 | columns listed in §2 plus `demand_18m_plant`, `currency` | — | — |
-| T-02 | `plant`, `material`, `component_id`, `price_share`, `is_significant`, `has_price`, `SOURCE_SNAPSHOT_DATE` | — | — |
-| T-03 | `plant`, `material`, `has_demand`, `target_demand_18m`, `reviewed_before` | — | — |
-| T-04 | `material`, `cm_row_no`, `cm_name`, `unit_price`, `is_lowest_price`, `SOURCE_SNAPSHOT_DATE` | — | — |
-| SRC-04 date | none (taken from T-02 `SOURCE_SNAPSHOT_DATE`) | — | — |
-| T-05 | — | all 21 columns | `INSERT OVERWRITE` (963 rows) |
-| T-06 | — | all 8 columns | `INSERT OVERWRITE` (7,704 rows) |
-| T-10 | — | all 5 columns | `INSERT OVERWRITE` (9 rows) |
-
-**Joins (this feature):**
-
-| Left | Right | Type | Condition | Filters | Expected result |
-|---|---|---|---|---|---|
-| T-01 s | T-02 aggregated per part `c` | LEFT | `c.plant = s.plant AND c.material = s.material` | aggregate: `COUNT(*) AS n_components`, `MAX(CASE WHEN is_significant THEN component_id END) AS sig_id`, `MAX(CASE WHEN is_significant THEN price_share END) AS sig_share` | one row per part |
-| T-01 s | T-03 aggregated per part `t` | LEFT | `t.plant = s.plant AND t.material = s.material` | aggregate: `SUM(CASE WHEN has_demand THEN 1 ELSE 0 END) AS n_targets`, `SUM(CASE WHEN has_demand THEN target_demand_18m ELSE 0 END) AS target_demand`, `SUM(CASE WHEN has_demand AND reviewed_before THEN 1 ELSE 0 END) AS n_reviewed` | one row per part |
-| T-01 s | T-04 `m` | LEFT | `m.material = s.material AND m.is_lowest_price` | none | at most one row per part |
-
-#### 5. Interfaces
-
-**Functions added by this feature:**
-
-```python
-def fx_route_for(rework: bool, sell_back: bool, keep: bool) -> tuple[str, str]:
-    """Apply the rules in order and return (route_code, rule_id): REWORK/R1, SELL_BACK_CM/R2, KEEP_FUTURE_DEMAND/R3, else SCRAP/R4."""
-
-def fx_keep_met(last_month: date | None, is_eol: bool, data_date: date = date(2026, 5, 1)) -> bool:
-    """True when last_month is on or after add 24 months back from data_date and not after data_date, and the part is not end-of-life."""
-
-def fx_bu_agrees(recommended_route: str, bu_route: str | None) -> bool | None:
-    """None when bu_route is None. Otherwise compare families: SELL_BACK_CM matches SELL_BACK; other routes match their own code."""
-
-def fx_write_overwrite(df_sql: str, table: str) -> int:
-    """INSERT OVERWRITE the table with the query result; return the row count written."""
-```
-
-| Input | Output |
-|---|---|
-| `fx_route_for(True, True, True)` | `("REWORK", "R1")` |
-| `fx_route_for(False, True, True)` | `("SELL_BACK_CM", "R2")` |
-| `fx_route_for(False, False, True)` | `("KEEP_FUTURE_DEMAND", "R3")` |
-| `fx_route_for(False, False, False)` | `("SCRAP", "R4")` |
-| `fx_keep_met(date(2024, 5, 1), False)` | `True` |
-| `fx_keep_met(date(2024, 4, 1), False)` | `False` |
-| `fx_keep_met(date(2026, 4, 1), True)` | `False` (end-of-life) |
-| `fx_keep_met(None, False)` | `False` |
-| `fx_bu_agrees("SELL_BACK_CM", "SELL_BACK")` | `True` |
-| `fx_bu_agrees("SCRAP", None)` | `None` |
-
-(`fx_route_for`, `fx_keep_met`, `fx_bu_agrees` are the Python statement of the SQL `CASE` expressions in step 4; NB-05 tests both forms on the same cases.)
-
-#### 6. Implementation steps
-
-1. Parameters: common values, plus `keep_window_months = 24`, `t05`, `t06`, `t10` (silver and gold names as f-strings), `bom_note = "latest load of v_bom, from bom_component"`.
-2. Functions: `fx_check_not_empty`, `fx_check_unique`, `fx_write_overwrite`, `fx_route_for`, `fx_keep_met`, `fx_bu_agrees`.
-3. Validation cell: T-01, T-02, T-03, T-04 not empty; T-01 key unique.
-4. Business logic. First a temporary view `facts` (`CREATE OR REPLACE TEMPORARY VIEW`) of one row per part:
-
-```sql
-CREATE OR REPLACE TEMPORARY VIEW facts AS
-SELECT s.*, c.n_components, c.sig_id, c.sig_share, COALESCE(t.n_targets, 0) AS n_targets,
-  COALESCE(t.target_demand, 0) AS target_demand, COALESCE(t.n_reviewed, 0) AS n_reviewed,
-  m.unit_price, m.cm_name, (m.material IS NOT NULL) AS on_cm_list,
-  (s.is_assembly AND COALESCE(c.n_components, 0) > 0 AND s.standard_price_local > 0 AND c.sig_id IS NOT NULL AND COALESCE(t.n_targets, 0) > 0) AS r1,
-  (s.last_consumption_month IS NOT NULL
-     AND s.last_consumption_month >= add_months(DATE'2026-05-01', -24) AND s.last_consumption_month <= DATE'2026-05-01'
-     AND NOT s.is_eol) AS r3
-FROM {silver}.scope_part s
-LEFT JOIN (SELECT plant, material, COUNT(*) AS n_components,
-             MAX(CASE WHEN is_significant THEN component_id END) AS sig_id,
-             MAX(CASE WHEN is_significant THEN price_share END) AS sig_share
-           FROM {silver}.bom_component GROUP BY plant, material) c ON c.plant = s.plant AND c.material = s.material
-LEFT JOIN (SELECT plant, material, SUM(CASE WHEN has_demand THEN 1 ELSE 0 END) AS n_targets,
-             SUM(CASE WHEN has_demand THEN target_demand_18m ELSE 0 END) AS target_demand,
-             SUM(CASE WHEN has_demand AND reviewed_before THEN 1 ELSE 0 END) AS n_reviewed
-           FROM {silver}.where_used_target GROUP BY plant, material) t ON t.plant = s.plant AND t.material = s.material
-LEFT JOIN {silver}.cm_price_match m ON m.material = s.material AND m.is_lowest_price
-```
-   Then T-05 from `facts` (columns in the DDL order). Route: `CASE WHEN r1 THEN 'REWORK' WHEN on_cm_list THEN 'SELL_BACK_CM' WHEN r3 THEN 'KEEP_FUTURE_DEMAND' ELSE 'SCRAP' END`; `rule_id` `R1`/`R2`/`R3`/`R4` in the same order. `rework_possible = r1`; `sell_back_possible = on_cm_list`; `keep_possible = r3`; `scrap_possible = TRUE`; `significant_component_id = sig_id`; `significant_share = sig_share`; `target_count = n_targets`;
-   `rework_value_kept_eur = CASE WHEN r1 THEN ROUND(excess_value_eur * LEAST(1, target_demand / stock_qty), 2) END`;
-   `sell_back_unit_price = unit_price`; `sell_back_recovery = CASE WHEN unit_price IS NOT NULL THEN ROUND(unit_price * stock_qty, 2) END`;
-   `keep_value_eur = excess_value_eur`; `scrap_writeoff_eur = excess_value_eur`;
-   `months_of_cover = CASE WHEN consumption_12m > 0 THEN stock_qty / (consumption_12m / 12) END`;
-   `bu_agrees = CASE WHEN bu_route IS NULL THEN NULL WHEN recommended_route = 'SELL_BACK_CM' THEN bu_route = 'SELL_BACK' ELSE bu_route = recommended_route END`;
-   `ETL_LOADDATE = current_date()`; `SOURCE_SNAPSHOT_DATE = DATE'2026-04-30'`.
-   **Reason text** (`reason`), by `rule_id` (month format `MMM yyyy` from `date_format`):
-   - R1: `concat('Rework: component ', sig_id, ' is ', CAST(ROUND(sig_share * 100) AS INT), '% of the part''s standard price; used in ', n_targets, ' other parts that have demand', CASE WHEN n_reviewed > 0 THEN concat(' (', n_reviewed, ' reviewed before by engineers)') ELSE '' END, '.')`
-   - R2: `'Sell back to CM: the part is on the CM price list; the ME or buyer still confirms with the CM.'` (no price, TSD D-06)
-   - R3: `concat('Keep for future demand: last consumed in ', date_format(last_consumption_month, 'MMM yyyy'), ' at plant ', plant, ', within the last 24 months, and the part is not end-of-life in Teamcenter.')`
-   - R4: `concat('Scrap: no rework target with demand, not on the CM price list, and ', CASE WHEN NOT has_sd_row THEN 'no supply-and-demand row exists for this part' WHEN last_consumption_month IS NULL THEN 'no consumption date is known' WHEN is_eol THEN 'the part is end-of-life in Teamcenter' ELSE concat('the last consumption was in ', date_format(last_consumption_month, 'MMM yyyy'), ', older than 24 months') END, '.')`
-5. T-06: `UNION ALL` of the following, 8 rows per part, `ETL_LOADDATE = current_date()`. `result` values `PASS`, `FAIL`, `NOT_REACHED`; a check is NOT_REACHED when an earlier check of the same route failed.
-   - `REWORK` 1 `Description contains ASSY or INSTL`: PASS when `is_assembly`, else FAIL; detail `concat('Description: ', material_desc)`.
-   - `REWORK` 2 `Direct components and the part's standard price are known`: PASS when `n_components > 0 AND standard_price_local > 0`; FAIL otherwise with detail `CASE WHEN NOT has_material_plant_row THEN 'Standard price missing: no material master row for this plant' WHEN COALESCE(n_components,0) = 0 THEN 'No BOM components found at level 1' ELSE 'Standard price missing' END`; PASS detail `concat(n_components, ' direct components (BOM level 1)')`; NOT_REACHED when check 1 failed.
-   - `REWORK` 3 `One component clearly dominates the part's price (at least 40% and 1.4 times the next)`: PASS when `sig_id IS NOT NULL` with detail `concat('Component ', sig_id, ' is ', CAST(ROUND(sig_share*100) AS INT), '% of the part''s standard price')`; FAIL with detail `'No component stands out'`; NOT_REACHED when check 1 or 2 failed.
-   - `REWORK` 4 `Another part uses that component and has demand`: PASS when `n_targets > 0` with detail `concat(n_targets, ' other parts use it and have demand')`; FAIL with detail `'No other part that uses it has demand in the next 18 months'`; NOT_REACHED when an earlier check failed.
-   - `SELL_BACK_CM` 1 `The part is on the CM price list`: PASS when `on_cm_list` (detail `concat('Listed with ', COALESCE(cm_name, 'no CM name in the list'))`), else FAIL (detail `'Not on the price list'`).
-   - `KEEP_FUTURE_DEMAND` 1 `Consumed in the 24 months before 2026-05-01 (May 2024 to April 2026) at this plant`: PASS when `last_consumption_month` is in the window (detail `concat('Last consumption ', date_format(last_consumption_month,'MMM yyyy'))`), else FAIL with detail `CASE WHEN NOT has_sd_row THEN 'No supply-and-demand row for this part' WHEN last_consumption_month IS NULL THEN 'No consumption date known' ELSE concat('Last consumption ', date_format(last_consumption_month,'MMM yyyy'), ', before May 2024') END`.
-   - `KEEP_FUTURE_DEMAND` 2 `Not end-of-life in Teamcenter`: PASS when `NOT is_eol` (detail `'Not on the Teamcenter end-of-life list'`), FAIL when `is_eol` (detail `'End-of-life in Teamcenter'`); NOT_REACHED when check 1 failed.
-   - `SCRAP` 1 `No other route applies`: PASS when the recommended route is `SCRAP` (detail `'No higher route applies; scrap is the last resort'`); FAIL otherwise with detail `concat('Route ', recommended_route, ' applies first')`.
-6. T-10 (9 rows; dates are literals from the table comments, except BOM and material master): `LE report` (`le_202604`, 2026-04-30, `month-end of the April 2026 report; the day is assumed`), `Supply and demand` (`supply_demand_202605`, 2026-05-01, `snapshot date in the table comment`), `Material master per plant` (`v_material_plant`, `SELECT to_date(MAX(batchrun_date)) FROM {poc}.v_material_plant`, `latest load of the view`), `BOM` (`v_bom`, `SELECT MAX(SOURCE_SNAPSHOT_DATE) FROM {silver}.bom_component`, `load date of the extract`), `Rework list` (`rework_old_new_part`, `SELECT to_date(MAX(date_added)) FROM {poc}.rework_old_new_part`, `latest pair added`), `CM price list` (`cm_price_list_2025`, 2025-11-04, `date in the table comment`), `Teamcenter end-of-life` (`teamcenter_eol_parts`, 2026-05-25, `extract date in the table comment`), `Scrap history` (`scrap_history`, 2026-05-25, `extract date in the table comment`), `Goods movements (MB51)` (`consumption_mb51`, 2026-05-25, `extract date in the table comment`). If the `batchrun_date` is not a date string, `to_date` returns NULL and the validation step raises.
-7. `fx_main()`: validation; create view `facts`; write T-05; write T-06; write T-10; assert `COUNT(*) = 963`-style checks are not hard-coded: assert T-05 rows = T-01 rows, T-06 rows = 8 x T-05 rows, `COUNT(*) = COUNT(DISTINCT plant, material)` on T-05, no NULL or empty `reason`; log route counts.
-
-Constants: `keep_window_months = 24`, `data_date = DATE'2026-05-01'`.
-
-#### 7. Edge cases and errors
-
-| Case | Input | Expected behaviour |
-|---|---|---|
-| Part without supply-and-demand row | 120 parts | `r3` false; Keep check 1 FAIL with detail `No supply-and-demand row for this part`; reason of a Scrap part says so |
-| Assembly without price | no material master row | Rework check 2 FAIL with `Standard price missing: no material master row for this plant`; checks 3 and 4 NOT_REACHED |
-| Both R1 and R2 true | part is an assembly with targets and on the list | R1 wins; `sell_back_possible = true` still shown |
-| Stock quantity 0 | not in scope today | `rework_value_kept_eur` division is guarded: validation raises when any `stock_qty <= 0` in T-01 |
-| BU label not decided | `bu_route` NULL | `bu_agrees` NULL |
-
-#### 8. Acceptance criteria and tests
-
-Test file: `EO-DISPOSITION-POC/tests/integration/test_f05_recommendation.py` · fixtures: `dev_sql`
-
-| AC ID | Given / When / Then | Test name | Fixture data | Expected |
-|---|---|---|---|---|
-| AC-F05-1 | Given NB-04 ran, when counting, then every part has one recommendation with a reason (proves PRD A.7, EX-v1-1) | `test_f05_ac1_every_part` | `COUNT(*)`, `COUNT(DISTINCT plant, material)`, `COUNT(*) FILTER (WHERE reason IS NULL OR reason = '')`; T-06 `COUNT(*)` | 963; 963; 0; 7704 |
-| AC-F05-2 | Given T-05, when reading golden example 1 | `test_f05_ac2_example_1` | `plant='8200' AND material='1240-730-01'` | `recommended_route='REWORK'`, `rule_id='R1'`, `significant_component_id='1213-418-01'`, `target_count=9`, `reason='Rework: component 1213-418-01 is 47% of the part''s standard price; used in 9 other parts that have demand.'`, `bu_agrees=true`, `rework_value_kept_eur` equals `excess_value_eur` of T-01 (the target demand of 104 units is above the stock of 3, so the fraction is 1) |
-| AC-F05-3 | Given T-05, when reading golden example 2 | `test_f05_ac3_example_2` | `plant='8200' AND material='1300-337-01'` | `recommended_route='REWORK'`, `target_count=9`, `reason` ends `(5 reviewed before by engineers).`, `bu_agrees=true` |
-| AC-F05-4 | Given T-05, when counting routes (EX-v1-3) | `test_f05_ac4_route_counts` | `GROUP BY recommended_route` | REWORK 16; SELL_BACK_CM 30; KEEP_FUTURE_DEMAND 369; SCRAP 548 |
-| AC-F05-5 | Given T-05, when reading the CM part | `test_f05_ac5_sell_back_money` | `plant='8200' AND material='1193-264-01'` | `sell_back_possible=true`, `ROUND(sell_back_unit_price,4)=23321.5011`, `sell_back_recovery=373144.02`; the `reason` is `Sell back to CM: the part is on the CM price list; the ME or buyer still confirms with the CM.` or starts with `Rework:` and in both cases does not contain `23321` |
-| AC-F05-6 | Given T-06, when reading checks of a Scrap part | `test_f05_ac6_checks` | `plant='8200' AND material='1089-829-06'` | route `REWORK`: check 1 PASS, check 2 PASS, check 3 FAIL with detail `No component stands out`, check 4 NOT_REACHED; route `KEEP_FUTURE_DEMAND`: check 1 FAIL with detail `Last consumption Jul 2023, before May 2024`, check 2 NOT_REACHED; route `SELL_BACK_CM` check 1 FAIL; route `SCRAP` check 1 PASS |
-| AC-F05-7 | Given T-10, when counting | `test_f05_ac7_source_dates` | `SELECT source_name, source_date FROM dim_source_date` | 9 rows; `Supply and demand` = `2026-05-01`; `CM price list` = `2025-11-04`; no NULL `source_date` |
-
-Integration / evaluation checks (human, dev): `SELECT recommended_route, COUNT(*), ROUND(SUM(k.excess_value_eur)) FROM sandbox_others.eo_disposition_gold.fact_recommendation r JOIN sandbox_others.eo_disposition_silver.scope_part k USING (plant, material) GROUP BY 1`; expected values EUR 1,877,786 / 1,371,405 / 15,832,114 / 24,375,442 for REWORK / SELL_BACK_CM / KEEP_FUTURE_DEMAND / SCRAP (prototype, rounded).
-
-#### 9. Build-ready checklist (Planner self-check)
-
-- [x] Every related feature (this set or earlier sets) is listed in §2 with the exact names this feature uses
-- [x] Every path, table, column, API, agent and config key exists in the TSD, in §2, or earlier in this feature
-- [x] Every join is written out in §4 (tables, type, condition, filters, expected result)
-- [x] Every step is exact; SQL given for non-trivial logic; all constants have values
-- [x] Every acceptance criterion has a test with literal fixture data and expected output
-- [x] Edge cases cover empty, invalid, not-found and permission cases where relevant
-- [x] No open words (e.g., such as, appropriate, as needed, TBD, etc., choose, decide)
-
-**Out of scope for this feature:** using the BU label as a rule input; Sell back to vendor; estimating a rework cost; putting a price in `reason` or `detail`; writing to any table other than T-05, T-06, T-10.
-
-**How a human tests it:** 1) Run NB-04. 2) Open `SELECT * FROM sandbox_others.eo_disposition_gold.fact_route_check WHERE material = '1240-730-01' ORDER BY route, check_no`. 3) Run `pytest -m integration tests/integration/test_f05_recommendation.py`.
-
----
-
-### v1/F-06 — Unit-test the rule functions (NB-05)
-
-| Field | Value |
-|---|---|
-| Module / layer | `pipelines` — notebook NB-05 (TSD §4) |
-| Type | test-only |
-| Size | S |
-| Depends on / related to | v1/F-02, v1/F-03, v1/F-05 (depends on) |
-| PRD refs | PRD-001 A.3, A.7 |
-| TSD refs | §12 |
-| Standards applied | skill:data_engineering `references/notebook-style.md` §4, `references/delivery-specs.md` §4 |
-
-#### 1. Context
-
-The rule functions have a Python statement and an SQL statement. This notebook proves that both give the same answer on fixed cases, in its own notebook so that tests never run in production (skill `notebook-style.md` §4).
-
-#### 2. Related features — context from earlier work
-
-| Feature | Set | Relationship | What it built that this feature uses (exact names) | Status |
-|---|---|---|---|---|
-| v1/F-02 | v1 | depends on | `fx_month_year_expr(col) -> str`, `fx_bu_route_expr(col) -> str` in `nb_01_build_scope_part.py` | To do |
-| v1/F-03 | v1 | depends on | `fx_significant_flags(shares, min_share, min_ratio) -> list[bool]` in `nb_02_build_rework_evidence.py`; the T-02 window SQL | To do |
-| v1/F-05 | v1 | depends on | `fx_route_for`, `fx_keep_met`, `fx_bu_agrees` in `nb_04_build_recommendation.py` | To do |
-
-**Rules carried over from those features:** the notebook re-declares each function with the identical body (a test notebook never imports a production notebook); a comment in each copy names its source file; a unit test failing means the copy and the original differ or the logic is wrong.
-
-#### 3. Files
-
-| Action | Path | Purpose |
-|---|---|---|
-| create | `EO-DISPOSITION-POC/pipelines/nb_05_test_recommendation.py` | NB-05 |
-
-No other files may be created or changed.
-
-#### 4. Data
-
-| Table (TSD §5.2 ID) | Columns read | Columns written | Write mode |
-|---|---|---|---|
-| none | in-memory DataFrames and temporary views only | — | — |
-
-**Joins (this feature):** none.
-
-#### 5. Interfaces
-
-```python
-def fx_assert_equal(name: str, actual, expected) -> None:
-    """Raise AssertionError('<name>: expected <expected>, got <actual>') when they differ; log 'PASS <name>' otherwise."""
-
-def fx_sql_value(expression_sql: str):
-    """Run SELECT <expression_sql> with spark.sql and return the single value."""
-```
-
-#### 6. Implementation steps
-
-1. Parameters: `cases_month = [(9.2025, "2025-09-01"), (6.201, "2010-06-01"), (1.2024, "2024-01-01"), (10.2025, "2025-10-01"), (13.2025, None), (None, None)]`.
-2. Functions: the two above and the copies named in §2.
-3. Validation cell: Spark session is available (`spark.sql("SELECT 1")` returns 1).
-4. Business logic (tests, each through `fx_assert_equal`):
-   - month parsing: for each case, `fx_sql_value(fx_month_year_expr("CAST(<value> AS DOUBLE)"))` equals the expected date as string (None for NULL).
-   - BU label mapping: `Opportunity for Future Demand` → `KEEP_FUTURE_DEMAND`; `Rework` → `REWORK`; `Sell to CM` → `SELL_BACK`; `Sell to Vendor` → `SELL_BACK`; `Proposed to Scrap` → `SCRAP`; `Pending Review` → None; `Low Dollar Inventory Review Required` → None; ` rework ` (spaces, lower case) → `REWORK`.
-   - significance: the four cases of `fx_significant_flags` in F-03 §5, plus a tie `[0.5, 0.5]` → `[False, False]`, and the SQL window rule on a temporary view built from the same lists (plant `P`, material `M`, shares as rows) gives the same flags.
-   - route precedence: all 8 combinations of `(rework, sell_back, keep)` with `fx_route_for`; expected: any rework → `REWORK`; else any sell back → `SELL_BACK_CM`; else keep → `KEEP_FUTURE_DEMAND`; else `SCRAP`.
-   - keep window: the four `fx_keep_met` cases of F-05 §5 plus `date(2026, 5, 1)` with `is_eol=False` → `True` and `date(2026, 6, 1)` → `False`.
-   - agreement: `("REWORK","REWORK")` → True, `("REWORK","SCRAP")` → False, `("SELL_BACK_CM","SELL_BACK")` → True, `("KEEP_FUTURE_DEMAND", None)` → None.
-5. `fx_main()`: run all blocks, then print `N tests passed`; raise on the first failure.
-
-#### 7. Edge cases and errors
-
-| Case | Input | Expected behaviour |
-|---|---|---|
-| A test fails | any | the notebook stops with the failing test name |
-| Rerun | any | no state is written; same result |
-
-#### 8. Acceptance criteria and tests
-
-Test file: `EO-DISPOSITION-POC/pipelines/nb_05_test_recommendation.py` (the notebook is the test) · fixtures: none
-
-| AC ID | Given / When / Then | Test name | Fixture data | Expected |
-|---|---|---|---|---|
-| AC-F06-1 | Given the cases in step 4, when NB-05 runs in dev, then month parsing is right | `test_f06_ac1_month_parse` | `6.201` | `2010-06-01` |
-| AC-F06-2 | Given the cases, when run, then significance matches in Python and SQL | `test_f06_ac2_significance` | `[0.473, 0.323, 0.047, 0.039]` | `[True, False, False, False]` in both |
-| AC-F06-3 | Given the 8 combinations, when run, then precedence is R1, R2, R3, R4 | `test_f06_ac3_precedence` | `(False, True, True)` | `SELL_BACK_CM` |
-| AC-F06-4 | Given the cases, when run, then the keep window is May 2024 to April 2026 | `test_f06_ac4_keep_window` | `date(2024, 4, 1)` | `False` |
-
-Integration / evaluation checks (human, dev): run NB-05; expected last line `N tests passed` with N = 40 or more and no error.
-
-#### 9. Build-ready checklist (Planner self-check)
-
-- [x] Every related feature (this set or earlier sets) is listed in §2 with the exact names this feature uses
-- [x] Every path, table, column, API, agent and config key exists in the TSD, in §2, or earlier in this feature
-- [x] Every join is written out in §4 (tables, type, condition, filters, expected result)
-- [x] Every step is exact; SQL given for non-trivial logic; all constants have values
-- [x] Every acceptance criterion has a test with literal fixture data and expected output
-- [x] Edge cases cover empty, invalid, not-found and permission cases where relevant
-- [x] No open words (e.g., such as, appropriate, as needed, TBD, etc., choose, decide)
-
-**Out of scope for this feature:** tests of data content (those are the integration tests of F-02 to F-05); any table write.
-
-**How a human tests it:** 1) Run NB-05 in the dev workspace. 2) Read the last log line. 3) Break one constant in a copy of a function and run again; the notebook must fail with the test name.
-
----
-
-### v1/F-07 — Define JOB-01 and run the golden check
-
-| Field | Value |
-|---|---|
-| Module / layer | `pipelines` — job definition (TSD §4, §10) |
+| Module / layer | `deploy` — bundle resources (TSD §4) |
 | Type | job |
 | Size | S |
-| Depends on / related to | v1/F-01 to v1/F-06 (depends on) |
-| PRD refs | PRD-001 A.6 (daily preparation), A.7 |
-| TSD refs | §2.2 JOB-01, §9, §10, §13; D-16 |
-| Standards applied | BR-12, skill:data_engineering §9 (job: one task per layer, dependencies, retries, alerts, `project_id` tag, serverless), §10 |
+| Depends on / related to | v1/F-01 to v1/F-05 (depends on all five notebooks) |
+| PRD refs | PRD-001 A.6 (prepared once a day, 60 seconds per part) |
+| TSD refs | §2.2 JOB-01, §10, D-17, D-20 |
+| Standards applied | skill:data_engineering §9, §10 |
 
 #### 1. Context
-
-The notebooks must run in order every day and report failures. This feature defines the job in the bundle and runs the golden check end to end, including the agreement report that the PRD asks for.
+One Lakeflow job runs the notebooks in order every day and ends with the data-contract test.
 
 #### 2. Related features — context from earlier work
 
 | Feature | Set | Relationship | What it built that this feature uses (exact names) | Status |
 |---|---|---|---|---|
-| v1/F-01 | v1 | depends on | notebook `pipelines/nb_00_create_objects.py` | To do |
-| v1/F-02 | v1 | depends on | `pipelines/nb_01_build_scope_part.py` | To do |
-| v1/F-03 | v1 | depends on | `pipelines/nb_02_build_rework_evidence.py` | To do |
-| v1/F-04 | v1 | depends on | `pipelines/nb_03_build_cm_price.py` | To do |
-| v1/F-05 | v1 | depends on | `pipelines/nb_04_build_recommendation.py` | To do |
-| v1/F-06 | v1 | depends on | `pipelines/nb_05_test_recommendation.py` | To do |
+| v1/F-01 to v1/F-05 | v1 | depends on | notebooks `nb_01_test_data_contract`, `nb_02_prepare_scope`, `nb_03_prepare_bom`, `nb_04_prepare_recommendation`, `nb_05_create_gold_views` under `pipelines/notebooks/`; widgets `catalog`, `schema_poc`, `schema_silver`, `schema_gold` | To do |
 
-**Rules carried over from those features:** widget names are `catalog`, `schema_source`, `schema_silver`, `schema_gold`; NB-00 runs once and on change, it is not a task of the daily job.
+**Rules carried over from those features:** notebooks read the four widgets listed above and nothing else.
 
 #### 3. Files
 
 | Action | Path | Purpose |
 |---|---|---|
-| create | `EO-DISPOSITION-POC/databricks.yml` | bundle with variables, job JOB-01, target `dev` |
-| create | `EO-DISPOSITION-POC/tests/integration/test_f07_golden.py` | end-to-end checks |
+| create | `EO-DISPOSITION-POC/databricks.yml` | bundle name, variables, target `dev` |
+| create | `EO-DISPOSITION-POC/resources/jobs.yml` | JOB-01 |
+| create | `EO-DISPOSITION-POC/pyproject.toml` | project metadata, ruff line length 100 |
 
 No other files may be created or changed.
 
@@ -1146,42 +919,51 @@ No other files may be created or changed.
 
 | Table (TSD §5.2 ID) | Columns read | Columns written | Write mode |
 |---|---|---|---|
-| T-05, T-12 | `recommended_route`, `plant`, `parts_with_bu_label`, `parts_agree` | — | — |
+| none | — | — | — |
 
 **Joins (this feature):** none.
 
 #### 5. Interfaces
 
-Bundle variables: `catalog` (default `sandbox_others`), `warehouse_id` (no default; the value is passed on the command line), `alert_email` (no default).
+`databricks.yml` content: `bundle.name: eo-disposition-poc`; `include: [resources/*.yml]`; `variables`: `catalog` default `sandbox_others`, `schema_poc` default `eo_disposition_poc`, `schema_silver` default `eo_disposition_silver`, `schema_gold` default `eo_disposition_gold`, `warehouse_id` (no default), `alert_email` (no default), `job_sp` (no default), `workspace_host` (no default); `targets.dev.workspace.host: ${var.workspace_host}`; no `prod` target (D-17).
+
+JOB-01 in `resources/jobs.yml`: key `eo_poc_prepare_daily`; `name: eo_poc_prepare_daily`; `tags: {project_id: EO-DISPOSITION-POC}`; `schedule: {quartz_cron_expression: "0 30 6 * * ?", timezone_id: "Asia/Singapore", pause_status: UNPAUSED}`; `max_concurrent_runs: 1`; `run_as: {service_principal_name: ${var.job_sp}}`; `email_notifications: {on_failure: [${var.alert_email}]}`; `parameters`: the four widgets with `${var.…}` defaults; serverless (no cluster block); tasks, each `notebook_task.notebook_path` under `pipelines/notebooks/`, `max_retries: 1`, `timeout_seconds: 3600`:
+
+| task_key | notebook | depends_on |
+|---|---|---|
+| `prepare_scope` | `nb_02_prepare_scope` | — |
+| `prepare_bom` | `nb_03_prepare_bom` | `prepare_scope` |
+| `prepare_recommendation` | `nb_04_prepare_recommendation` | `prepare_bom` |
+| `create_gold_views` | `nb_05_create_gold_views` | `prepare_recommendation` |
+| `test_data_contract` | `nb_01_test_data_contract` | `create_gold_views` |
 
 #### 6. Implementation steps
 
-1. Create `databricks.yml` with `bundle.name: eo-disposition-poc`, `targets.dev` (`mode: development`, `default: true`) and resource job `eo_disposition_daily_prepare` with: tags `project_id: EO-DISPOSITION-POC`; `max_concurrent_runs: 1`; `timeout_seconds: 3600` on each task; `max_retries: 1`, `min_retry_interval_millis: 600000`; serverless compute; schedule `quartz_cron_expression: "0 0 6 * * ?"`, `timezone_id: "Asia/Singapore"`, `pause_status: PAUSED` (a human unpauses it after the first manual run); `email_notifications.on_failure: ["${var.alert_email}"]`.
-2. Tasks and dependencies: `scope_part` (notebook `pipelines/nb_01_build_scope_part.py`) → `rework_evidence` (`nb_02_build_rework_evidence.py`, depends on `scope_part`) and `cm_price` (`nb_03_build_cm_price.py`, depends on `scope_part`) → `recommendation` (`nb_04_build_recommendation.py`, depends on both). Each task passes base parameters `catalog`, `schema_source: eo_disposition_poc`, `schema_silver: eo_disposition_silver`, `schema_gold: eo_disposition_gold`.
-3. Create `tests/integration/test_f07_golden.py` with the tests in §8.
-4. Human run: `databricks bundle validate -t dev`, `databricks bundle deploy -t dev`, run NB-00 once, then `databricks bundle run eo_disposition_daily_prepare -t dev` twice.
+1. Write the three files exactly as described in §5; YAML uses two-space indentation.
+2. Validate with `databricks bundle validate -t dev` (the Builder records the output in the pull request).
+3. Deploy with `databricks bundle deploy -t dev --var workspace_host=<host> --var warehouse_id=<id> --var alert_email=<mail> --var job_sp=<sp>` and run the job once with `databricks bundle run eo_poc_prepare_daily -t dev`.
 
-Constants: cron `0 0 6 * * ?`, time zone `Asia/Singapore`, task timeout 3,600 s, retry interval 600,000 ms.
+Constants: cron `0 30 6 * * ?`, time zone `Asia/Singapore`, retries 1, timeout 3600 s (D-20).
 
 #### 7. Edge cases and errors
 
 | Case | Input | Expected behaviour |
 |---|---|---|
-| A task fails | any check raises | downstream tasks are skipped, email to `alert_email`, tables keep yesterday's rows |
-| Second run on the same day | rerun | same row counts (idempotent) |
+| A task fails | nb_03 raises | later tasks are skipped; tables keep the previous day; failure email goes to `alert_email` |
+| Two runs overlap | manual run during schedule | `max_concurrent_runs: 1` queues the second |
+| Variable missing | `warehouse_id` not set | `bundle validate` fails with the variable name |
 
 #### 8. Acceptance criteria and tests
 
-Test file: `EO-DISPOSITION-POC/tests/integration/test_f07_golden.py` · fixtures: `dev_sql`
+Test file: none (configuration); checks are run by `bundle validate` and one run.
 
 | AC ID | Given / When / Then | Test name | Fixture data | Expected |
 |---|---|---|---|---|
-| AC-F07-1 | Given the job ran, when comparing row counts of T-01 and T-05 | `test_f07_ac1_complete` | `COUNT(*)` of each | 963 and 963 (proves PRD A.7: every part has a recommendation) |
-| AC-F07-2 | Given the job ran, when reading both golden examples (proves PRD A.7: worked examples) | `test_f07_ac2_golden_examples` | `('8200','1240-730-01')`, `('8200','1300-337-01')` | both `recommended_route='REWORK'` |
-| AC-F07-3 | Given the job ran twice, when comparing counts | `test_f07_ac3_idempotent` | counts of T-01 to T-06 taken after run 1 and run 2 (the test reads current counts and the PR records the first) | T-01 963; T-05 963; T-06 7704; run 2 equals run 1 |
-| AC-F07-4 | Given T-12, when computing the agreement share (proves PRD A.7: agreement reported) | `test_f07_ac4_agreement_reported` | `SELECT SUM(parts_agree), SUM(parts_with_bu_label) FROM agg_bu_agreement` | `parts_with_bu_label = 610` (963 minus 353 not-decided labels) and `parts_agree` between 0 and 610; the value is printed |
+| AC-F06-1 | Given the files, when `databricks bundle validate -t dev` runs, then it ends without errors | `bundle_validate` | the three files | exit code 0 |
+| AC-F06-2 | Given a deployed job, when it runs once, then the five tasks succeed in the order of §5 within 30 minutes (proves PRD A.6 and EX-v1-5) | `job_run` | dev workspace | run state `SUCCESS`, duration under 1,800 s |
+| AC-F06-3 | Given the last task, when the run ends, then `nb_01` printed `31 passed, 0 failed` | `job_run_test_task` | task output | `31 passed, 0 failed` |
 
-Integration / evaluation checks (human, dev): `databricks bundle validate -t dev` exits 0; the job's run duration in the Jobs UI is under 15 minutes; paste the agreement share (`parts_agree / parts_with_bu_label`) and the route table of v1/F-05 §8 in the pull request.
+Integration / evaluation checks (run by a human in dev): open the job in the workspace; the tag `project_id = EO-DISPOSITION-POC` and the schedule are shown.
 
 #### 9. Build-ready checklist (Planner self-check)
 
@@ -1193,9 +975,9 @@ Integration / evaluation checks (human, dev): `databricks bundle validate -t dev
 - [x] Edge cases cover empty, invalid, not-found and permission cases where relevant
 - [x] No open words (e.g., such as, appropriate, as needed, TBD, etc., choose, decide)
 
-**Out of scope for this feature:** the app resource in the bundle (v2 / F-01); a `prod` target; unpausing the schedule; cost reports.
+**Out of scope for this feature:** A `prod` target; the app resource (v3/F-03); alert channels other than email; new notebooks; secrets.
 
-**How a human tests it:** 1) `databricks bundle validate -t dev`. 2) Run the job twice. 3) `pytest -m integration tests/integration/test_f07_golden.py` and paste the output in the pull request.
+**How a human tests it:** 1) Deploy the bundle to dev and start the job from the Jobs page. 2) Wait for `SUCCESS`; open the `test_data_contract` task output. 3) Confirm the last line `31 passed, 0 failed`.
 
 ---
 
@@ -1203,4 +985,4 @@ Integration / evaluation checks (human, dev): `databricks bundle validate -t dev
 
 | Date | Change | Features | Source (PRD / CR) | Approved by |
 |---|---|---|---|---|
-| 2026-12-03 | Initial set | all | PRD-001 | |
+| 2026-12-09 | Initial set | all | PRD-001 v3.1 | |

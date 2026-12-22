@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Risk inventory disposition: evidence prepared, engineers decide · design flow</title>
+<title>Risk inventory disposition: from evidence to decision · design flow</title>
 <!-- ASM solution design flow. Fixed template of skill asm_presentation: build_design_flow.py inserts the
      data below; never edit this page by hand. Self-contained, offline, no external references. -->
 <style>
@@ -288,112 +288,74 @@ footer{padding-block:34px 56px;color:var(--dim);font:400 12px var(--mono);border
 
 <script id="flow-data" type="application/json">{
  "project_id": "EO-DISPOSITION-POC",
- "title": "Risk inventory disposition: evidence prepared, engineers decide",
- "subtitle": "A proof of concept that prepares a rules-based recommendation and the evidence for all four routes, so an ME can decide in minutes.",
+ "title": "Risk inventory disposition: from evidence to decision",
+ "subtitle": "Engineers get the facts and a rules-based recommendation for every risk part, check all four routes, and decide.",
  "status": "Draft",
- "prd_version": "PRD v3.1",
+ "prd_version": "PRD-001 v3.1",
  "tsd_version": "TSD v1.0",
- "date": "2026-12-03",
+ "date": "2026-12-09",
  "org": "ASM",
  "summary": {
-  "problem": "Each risk part takes an ME about 30 minutes: data is gathered by hand from many systems and the method differs per engineer. Capacity is limited and follow-up runs through e-mail. The PoC covers 963 risk parts worth EUR 43.5M at plants 8200 and 2900.",
-  "outcome": "Every part has a recommendation (Rework, Sell back to CM, Keep or Scrap) with its reasons and the evidence of all four routes. The ME checks it on one page and accepts, changes or rejects it. Every decision is kept.",
+  "problem": "Reviewing one risk-inventory part takes about 30 minutes of manual data gathering across several systems, and every engineer works differently. In the PoC scope alone 963 parts hold EUR 43.5M of excess value.",
+  "outcome": "Every part in scope has a recommendation with reasons. The engineer sees the analysis behind all four routes (rework, sell back, keep, scrap), accepts, changes or rejects it with a comment, and Inventory Control sees the progress. Target: about 5 minutes per part.",
   "users": [
    {
-    "role": "ME",
-    "need": "reviews a part in about 5 minutes and records the decision"
+    "role": "Manufacturing Engineer",
+    "need": "checks the evidence per route and decides on each part"
    },
    {
-    "role": "IC",
-    "need": "sees reviewed and open parts and where views differ"
+    "role": "Inventory Control",
+    "need": "follows reviewed and open parts and where views differ"
    },
    {
-    "role": "Price viewers",
-    "need": "the only people who see contract prices"
+    "role": "Procurement",
+    "need": "may see contract prices; nobody else does"
    }
   ]
  },
  "kpis": [
   {
    "value": "963 parts",
-   "label": "risk inventory in scope"
+   "label": "Risk parts in the PoC scope"
   },
   {
    "value": "EUR 43.5M",
-   "label": "excess value in scope"
+   "label": "Excess value in scope"
   },
   {
    "value": "30 → 5 min",
-   "label": "review time per part: today and target"
+   "label": "Review time per part, today and target"
   },
   {
-   "value": "46%",
-   "label": "rules agree with the BU label (prototype)"
+   "value": "283 of 610",
+   "label": "Parts where rules and BU label agree"
   }
  ],
  "stages": [
   {
    "id": "in",
    "name": "Information comes in",
-   "tech": "Prepared sources (bronze)"
+   "tech": "eo_disposition_poc sources"
   },
   {
    "id": "prep",
-   "name": "Parts are prepared",
-   "tech": "Silver tables, NB-01 to NB-03"
+   "name": "Facts are put together",
+   "tech": "Silver tables T-01 to T-04"
   },
   {
    "id": "rules",
-   "name": "Rules recommend",
-   "tech": "Gold tables, NB-04"
+   "name": "Rules recommend a route",
+   "tech": "Gold tables T-05 to T-07, JOB-01"
   },
   {
    "id": "people",
    "name": "Engineers decide",
-   "tech": "Databricks App, API"
+   "tech": "Databricks App, SCR-01 and SCR-02"
   },
   {
    "id": "use",
    "name": "Progress is followed",
-   "tech": "Decision table, views"
-  }
- ],
- "phases": [
-  {
-   "id": "v1",
-   "short": "v1",
-   "name": "Recommendation engine",
-   "goal": "Every part has a recommendation, reasons and the evidence of all four routes, built by a daily job.",
-   "items": [
-    "Scope of 963 parts",
-    "Rework, sell back, keep, scrap rules",
-    "Both worked examples give Rework",
-    "Agreement with BU label reported"
-   ]
-  },
-  {
-   "id": "v2",
-   "short": "v2",
-   "name": "ME review app",
-   "goal": "MEs filter the worklist, open a part, check each route and save their decision.",
-   "items": [
-    "Worklist with summary and filters",
-    "Part review with four route views",
-    "Accept, change or reject with comment",
-    "Contract prices hidden by role"
-   ]
-  },
-  {
-   "id": "v3",
-   "short": "v3",
-   "name": "IC progress and validation",
-   "goal": "IC sees progress and differences; speed and access are checked and documented.",
-   "items": [
-    "Progress view for IC",
-    "Opening a part within 5 seconds",
-    "Price-hiding check",
-    "Review-time measurement with MEs"
-   ]
+   "tech": "T-12 and SCR-03"
   }
  ],
  "nodes": [
@@ -402,353 +364,281 @@ footer{padding-block:34px 56px;color:var(--dim);font:400 12px var(--mono);border
    "stage": "in",
    "kind": "source",
    "title": "Monthly LE report",
-   "sub": "Stock, excess value, BU label",
+   "sub": "April 2026, risk lines",
    "tech_title": "SRC-01 le_202604",
-   "row": 0,
-   "phase": "v1",
-   "what": "The April 2026 report lists every stock line and what the business unit has already said about it. Only risk parts at plants 8200 and 2900 with an excess value of EUR 10,000 or more are used.",
-   "why": "It is where every review cycle starts and it ranks the money at stake.",
+   "what": "The report from Inventory Control lists every stock line and says which parts have no demand in the next 18 months (risk inventory). It also carries the business unit's own disposition label.",
+   "why": "It decides which parts need a disposition and how much value is at stake.",
    "tech": [
-    "Filter: main_category Risk, plants 8200 and 2900, excess value 18 months at least EUR 10,000 (963 parts)",
-    "BU label is stored for comparison only, never a rule input"
+    "Scope filter: main_category Risk, plants 8200 and 2900, excess value of EUR 10,000 or more: 963 parts."
    ],
    "refs": [
     "SRC-01",
-    "T-01",
-    "D-12"
-   ]
+    "T-01"
+   ],
+   "phase": "v1"
   },
   {
    "id": "sd",
    "stage": "in",
    "kind": "source",
-   "title": "Demand, price and status",
-   "sub": "Supply and demand, material master, end-of-life",
-   "tech_title": "SRC-02, SRC-03, SRC-07",
-   "row": 1,
-   "phase": "v1",
-   "what": "Future demand, the last month a part was used, its standard price per plant, and whether engineering marked it end-of-life.",
-   "why": "Without them nobody can say whether a part will be used again.",
+   "title": "Demand and consumption",
+   "sub": "Supply and demand, end-of-life list",
+   "tech_title": "SRC-02, SRC-07, SRC-09",
+   "what": "Future demand, the last month a part was consumed, the engineering end-of-life list and goods movements for a few parts.",
+   "why": "A part that was used recently and is not obsolete may be worth keeping.",
    "tech": [
-    "Source dates differ: LE 2026-04, supply and demand 2026-05, BOM 2026-11",
-    "120 parts have no supply-and-demand row (D-11)"
+    "Goods movements (MB51) cover 8 parts only (D-09)."
    ],
    "refs": [
     "SRC-02",
-    "SRC-03",
     "SRC-07",
-    "D-11"
-   ]
+    "SRC-09",
+    "D-09"
+   ],
+   "phase": "v1"
   },
   {
-   "id": "bom",
+   "id": "sap",
    "stage": "in",
    "kind": "source",
-   "title": "Bill of materials",
-   "sub": "Components and where they are used",
-   "tech_title": "SRC-04 v_bom, SRC-05",
-   "row": 2,
-   "phase": "v1",
-   "what": "Which components an assembly contains, which other assemblies use the same component, and which rework pairs engineers already reviewed.",
-   "why": "A valuable component can live on in another module that still has demand.",
+   "title": "Bill of materials and prices",
+   "sub": "Production SAP, read in place",
+   "tech_title": "SRC-03, SRC-04 views",
+   "what": "The parts list of every module and the standard price per plant.",
+   "why": "It shows which single component makes a module valuable and which other modules use it.",
    "tech": [
-    "View over about 1.1 billion rows: read only for the parts in scope, never scanned whole (library BR-13, BR-14)",
-    "Only the direct components, one level down"
+    "v_bom has about 1.1 billion rows: read only with level 1 and a key filter (D-22)."
    ],
    "refs": [
+    "SRC-03",
     "SRC-04",
-    "SRC-05"
-   ]
+    "D-22"
+   ],
+   "phase": "v1"
   },
   {
-   "id": "cm",
+   "id": "ref",
    "stage": "in",
    "kind": "source",
-   "title": "Price list and history",
-   "sub": "CM price list, scrap requests, goods movements",
-   "tech_title": "SRC-06, SRC-08, SRC-09",
-   "row": 3,
-   "phase": "v1",
-   "what": "What the contract manufacturers agreed to pay, earlier scrap requests, and goods movements for a few parts.",
-   "why": "Shows whether a part can be sold back and what happened to it before.",
+   "title": "Engineer and CM lists",
+   "sub": "Rework pairs, CM prices, scrap requests",
+   "tech_title": "SRC-05, SRC-06, SRC-08",
+   "what": "Pairs of old and new parts engineers already reviewed, the price list of contract manufacturers, and earlier scrap requests.",
+   "why": "Past engineering knowledge and agreed prices make the recommendation credible.",
    "tech": [
-    "CM price list has no currency (D-10); prices are confidential (D-06)"
+    "CM prices are confidential (BR-09); the list has no currency (D-10)."
    ],
    "refs": [
+    "SRC-05",
     "SRC-06",
     "SRC-08",
-    "SRC-09",
-    "D-06",
     "D-10"
-   ]
+   ],
+   "phase": "v1"
   },
   {
    "id": "scope",
    "stage": "prep",
    "kind": "process",
-   "title": "Risk parts in scope",
-   "sub": "One row per part with all its facts",
-   "tech_title": "NB-01 to T-01",
-   "row": 0,
-   "phase": "v1",
-   "what": "A nightly job selects the 963 parts and collects stock, value, demand, price, last use and status in one place.",
-   "why": "Every later step reads the same facts, so every part is judged the same way.",
+   "title": "Parts in scope get their facts",
+   "sub": "One row per part",
+   "tech_title": "nb_02 → T-01, T-04",
+   "what": "Each part gets its stock, excess value, prices, demand, last consumption, status, supplier and lead time in one place, and its CM price rows.",
+   "why": "The engineer no longer collects these facts by hand from several systems.",
    "tech": [
-    "Spark SQL notebook, full refresh of 963 rows, audit columns ETL_LOADDATE and SOURCE_SNAPSHOT_DATE",
-    "Schemas eo_disposition_silver and eo_disposition_gold (D-03, D-04)"
+    "Spark SQL, INSERT OVERWRITE into existing tables (D-03).",
+    "120 parts have no demand row; they are flagged (D-08)."
    ],
    "refs": [
-    "JOB-01",
-    "NB-01",
-    "T-01"
-   ]
+    "T-01",
+    "T-04",
+    "D-03",
+    "D-08"
+   ],
+   "phase": "v1"
   },
   {
-   "id": "rework",
+   "id": "bom",
    "stage": "prep",
    "kind": "process",
-   "title": "Rework evidence",
-   "sub": "Dominant component and other users of it",
-   "tech_title": "NB-02 to T-02, T-03",
-   "row": 2,
-   "phase": "v1",
-   "what": "For assemblies, the job finds the component that clearly dominates the price and lists the other parts that use it and still have demand.",
-   "why": "A rework target with demand turns stranded stock back into use.",
+   "title": "Components and look-alikes found",
+   "sub": "One level below the part",
+   "tech_title": "nb_03 → T-02, T-03",
+   "what": "For modules, the direct components are priced, the one that clearly dominates is found, and the other parts that use it and still have demand are listed and ranked.",
+   "why": "A valuable component can live on in another module: that is the rework option.",
    "tech": [
-    "Dominant = at least 40% of the part price and 1.4 times the next component (D-05, to confirm)",
-    "40 assemblies qualify; 16 end with a target that has demand"
+    "Significant component: share of the part's own price at least 0.40 and at least 1.4 times the next (D-04)."
    ],
    "refs": [
-    "NB-02",
     "T-02",
     "T-03",
-    "D-05",
-    "D-08"
-   ]
-  },
-  {
-   "id": "cmmatch",
-   "stage": "prep",
-   "kind": "process",
-   "title": "CM price match",
-   "sub": "Is the part on the CM list?",
-   "tech_title": "NB-03 to T-04",
-   "row": 3,
-   "phase": "v1",
-   "what": "The job checks which parts are on the contract manufacturers' price list and turns the price text into a number.",
-   "why": "A part on the list can be sold back to the CM.",
-   "tech": [
-    "31 of the 963 parts are on the list",
-    "Lowest price per part is used as the estimate (D-10)"
+    "D-04"
    ],
-   "refs": [
-    "NB-03",
-    "T-04",
-    "D-10"
-   ]
+   "phase": "v1"
   },
   {
    "id": "rules",
    "stage": "rules",
    "kind": "process",
-   "title": "Four rules, in order",
+   "title": "Four rules pick a route",
    "sub": "Rework, sell back, keep, scrap",
-   "tech_title": "NB-04 to T-05, T-06",
-   "row": 0,
-   "phase": "v1",
-   "what": "The first rule that fits gives the recommendation: Rework if a target with demand exists, then Sell back to CM, then Keep if used in the last 24 months and not end-of-life, otherwise Scrap. Each reason names its facts.",
-   "why": "Every part is treated the same way and the reason can be checked.",
+   "tech_title": "nb_04 → T-05",
+   "what": "The rules run in a fixed order and the first that fits wins. Each recommendation names the facts it used. The business unit's label is shown but never used.",
+   "why": "Every engineer gets the same starting point, and the reason can be checked.",
    "tech": [
-    "Rules R1 to R4, no model, no AI (D-01)",
-    "Prototype result: Rework 16, Sell back 30, Keep 369, Scrap 548 (D-29)",
-    "The BU label is compared afterwards, never used"
+    "R1 rework, R2 sell back to CM, R3 keep, R4 scrap (PRD A.3). No AI, no model call."
    ],
    "refs": [
-    "NB-04",
     "T-05",
-    "T-06",
-    "D-01",
-    "D-29"
-   ]
+    "D-01"
+   ],
+   "phase": "v1"
   },
   {
-   "id": "store",
+   "id": "checks",
    "stage": "rules",
    "kind": "store",
-   "title": "Recommendations and evidence",
-   "sub": "Checks and money for all four routes",
-   "tech_title": "T-05 to T-10, T-12",
-   "row": 1,
-   "phase": "v1",
-   "what": "For each part: the recommendation, which routes are possible, the outcome in money per route, the checks with pass, fail or not reached, and the date of every source.",
-   "why": "The engineer can check the recommendation and choose another route with confidence.",
+   "title": "Reasons and checks are stored",
+   "sub": "Pass, fail, not reached",
+   "tech_title": "T-06, T-07",
+   "what": "For every part and every route the checks and what they found are kept, together with the date of each data source.",
+   "why": "The engineer can see why a route is possible or not, not only the winner.",
    "tech": [
-    "Gold tables and views read by the app; sources stay read-only",
-    "Daily run at 06:00 Asia/Singapore (D-16)"
+    "8 checks per part: 7,704 rows."
    ],
    "refs": [
-    "T-05",
     "T-06",
-    "T-07",
-    "T-08",
-    "T-09",
-    "T-10",
-    "T-12"
-   ]
+    "T-07"
+   ],
+   "phase": "v1"
   },
   {
-   "id": "worklist",
+   "id": "daily",
+   "stage": "rules",
+   "kind": "process",
+   "title": "Prepared every day",
+   "sub": "06:30 Singapore time",
+   "tech_title": "JOB-01 eo_poc_prepare_daily",
+   "what": "A scheduled job rebuilds the facts and recommendations and tests them.",
+   "why": "People open a part and see the result at once, within 5 seconds.",
+   "tech": [
+    "Notebook tasks nb_02 to nb_05, then the data-contract test nb_01 (31 assertions)."
+   ],
+   "refs": [
+    "JOB-01",
+    "D-20"
+   ],
+   "phase": "v1"
+  },
+  {
+   "id": "work",
    "stage": "people",
    "kind": "app",
    "title": "Worklist",
-   "sub": "Ranked by excess value",
-   "tech_title": "SCR-01, API-01, API-02",
-   "row": 0,
-   "phase": "v2",
+   "sub": "Value at risk, ranked parts",
+   "tech_title": "SCR-01, API-02, API-03",
+   "what": "Totals per route, a chart, and the ranked list with possible routes, the business unit label and the review status. A click on a route filters the list.",
+   "why": "The engineer picks the next valuable part in seconds.",
+   "refs": [
+    "SCR-01",
+    "API-02",
+    "API-03"
+   ],
    "screens": [
     "SCR-01"
    ],
-   "what": "The ME sees the money at risk by route, filters by plant, route and status, searches and sorts, and picks a part.",
-   "why": "The biggest parts come first and nobody builds a list by hand.",
-   "tech": [
-    "Databricks App, FastAPI and React, desktop layout"
-   ],
-   "refs": [
-    "SCR-01",
-    "API-01",
-    "API-02"
-   ]
+   "phase": "v2"
   },
   {
-   "id": "review",
+   "id": "part",
    "stage": "people",
    "kind": "app",
    "title": "Part review",
-   "sub": "Evidence for every route on one page",
-   "tech_title": "SCR-02, API-03, API-04",
-   "row": 1,
-   "phase": "v2",
-   "screens": [
-    "SCR-02"
-   ],
-   "what": "One page shows the recommendation with reasons, the outcome in money of each route, the key facts and, per route, its checks and data: BOM components, where-used list, price list, goods movements, scrap history.",
-   "why": "The 30 minutes of gathering data from many systems become one page.",
+   "sub": "All four routes explained",
+   "tech_title": "SCR-02, API-04, API-05",
+   "what": "The recommendation with reasons, the money outcome of each route, key facts, and one view per route with its checks and the data behind them.",
+   "why": "The engineer can check the recommendation and pick another route with confidence.",
    "tech": [
-    "Opens within 5 seconds from prepared tables (PRD A.6)",
-    "Source dates shown on the page"
+    "Contract prices appear only for the price-viewer group (D-05)."
    ],
    "refs": [
     "SCR-02",
-    "API-03",
-    "API-04"
-   ]
+    "API-04",
+    "API-05",
+    "D-05"
+   ],
+   "screens": [
+    "SCR-02"
+   ],
+   "phase": "v2"
   },
   {
    "id": "me",
    "stage": "people",
    "kind": "people",
-   "title": "ME decides",
-   "sub": "Accept, change or reject, with a comment",
-   "tech_title": "outside the system",
-   "row": 2,
-   "phase": "v2",
-   "screens": [
-    "SCR-02"
-   ],
-   "what": "The manufacturing engineer judges the evidence and takes the decision. A change or a rejection needs a comment.",
-   "why": "The recommendation is advice. The expert keeps the decision.",
+   "title": "Engineer reviews and decides",
+   "sub": "Accept, change or reject",
+   "tech_title": "outside the system, saved with API-06",
+   "what": "The engineer accepts the recommendation, changes the route or rejects it, and adds a comment. Nothing is executed automatically.",
+   "why": "People keep the decision; the system only prepares the evidence.",
    "tech": [
-    "Decision written by API-09 as a new row, never an update"
+    "Comment required for change and reject (D-13)."
    ],
    "refs": [
-    "API-09",
+    "API-06",
     "D-13"
-   ]
-  },
-  {
-   "id": "access",
-   "stage": "people",
-   "kind": "process",
-   "title": "Who may see what",
-   "sub": "Roles and contract prices",
-   "tech_title": "API-11, groups",
-   "row": 3,
-   "phase": "v2",
-   "what": "MEs decide, IC reads. Contract prices are shown only to people in the price group; everyone else sees that the part is on the list.",
-   "why": "Contract prices are confidential commercial data.",
-   "tech": [
-    "Workspace groups eo_disposition_me, eo_disposition_ic, eo_disposition_price_viewers (D-07)",
-    "Reasons and checks never contain a price (library BR-09, D-06)"
    ],
-   "refs": [
-    "API-11",
-    "D-06",
-    "D-07"
-   ]
+   "phase": "v2"
   },
   {
-   "id": "hist",
+   "id": "dec",
    "stage": "use",
    "kind": "store",
-   "title": "Decision history",
-   "sub": "Recommendation and decision kept apart",
-   "tech_title": "T-11 disposition_decision",
-   "row": 0,
-   "phase": "v2",
-   "what": "Every decision is stored with the recommendation it answered, the comment, who decided and when. Nothing is overwritten.",
-   "why": "The history shows how often engineers agree and becomes the data for later phases.",
+   "title": "Decisions are kept",
+   "sub": "Append only",
+   "tech_title": "T-12 disposition_decision",
+   "what": "Every decision is added as a new line with who, when, and the recommendation it answered. The recommendation and the decision are never mixed.",
+   "why": "It becomes the history for a later phase and an audit trail.",
    "tech": [
-    "Append-only; latest row per part is the current decision (D-13)",
-    "Flag when a later run changes the recommendation (D-14)"
+    "INSERT only; the login name is stored (D-06)."
    ],
    "refs": [
-    "T-11",
-    "T-09",
-    "D-13",
-    "D-14"
-   ]
+    "T-12",
+    "API-07",
+    "D-06"
+   ],
+   "phase": "v2"
   },
   {
-   "id": "progress",
+   "id": "prog",
    "stage": "use",
    "kind": "app",
    "title": "Progress view",
    "sub": "Reviewed, open, differences",
-   "tech_title": "SCR-03, API-10",
-   "row": 1,
-   "phase": "v3",
+   "tech_title": "SCR-03, API-08",
+   "what": "Reviewed and open parts, changes and rejections, agreement with the business unit label, value by route, and the parts where views differ.",
+   "why": "Inventory Control sees where to follow up without e-mail.",
+   "refs": [
+    "SCR-03",
+    "API-08",
+    "T-11"
+   ],
    "screens": [
     "SCR-03"
    ],
-   "what": "Reviewed and open parts, changes and rejections by MEs, agreement with the BU label, the money by route, and the parts where the rules and the BU label differ.",
-   "why": "IC sees where the review stands without chasing people.",
-   "tech": [
-    "Reads T-09 and T-12"
-   ],
-   "refs": [
-    "SCR-03",
-    "API-10",
-    "T-12"
-   ]
+   "phase": "v3"
   },
   {
    "id": "ic",
    "stage": "use",
    "kind": "people",
-   "title": "IC follows progress",
-   "sub": "Opens parts that differ",
+   "title": "Inventory Control follows up",
+   "sub": "Outside the system",
    "tech_title": "outside the system",
-   "row": 2,
-   "phase": "v3",
-   "screens": [
-    "SCR-03"
-   ],
-   "what": "Inventory Control watches the review and opens the parts where the recommendation and the BU label differ.",
-   "why": "Differences show where the method or the label needs a conversation.",
-   "tech": [],
-   "refs": [
-    "SCR-03"
-   ]
+   "what": "Inventory Control talks to engineers about open parts and about parts where the recommendation and the business unit label differ.",
+   "why": "Execution tracking stays with people in this proof of concept.",
+   "refs": [],
+   "phase": "v3"
   }
  ],
  "edges": [
@@ -761,316 +651,326 @@ footer{padding-block:34px 56px;color:var(--dim);font:400 12px var(--mono);border
    "to": "scope"
   },
   {
+   "from": "ref",
+   "to": "scope",
+   "label": "CM prices",
+   "tech_label": "SRC-06"
+  },
+  {
+   "from": "sap",
+   "to": "bom"
+  },
+  {
+   "from": "ref",
+   "to": "bom",
+   "label": "reviewed pairs",
+   "tech_label": "SRC-05"
+  },
+  {
+   "from": "scope",
+   "to": "bom"
+  },
+  {
+   "from": "scope",
+   "to": "rules"
+  },
+  {
    "from": "bom",
-   "to": "rework"
-  },
-  {
-   "from": "scope",
-   "to": "rework"
-  },
-  {
-   "from": "cm",
-   "to": "cmmatch"
-  },
-  {
-   "from": "scope",
-   "to": "cmmatch"
-  },
-  {
-   "from": "scope",
-   "to": "rules"
-  },
-  {
-   "from": "rework",
-   "to": "rules"
-  },
-  {
-   "from": "cmmatch",
    "to": "rules"
   },
   {
    "from": "rules",
-   "to": "store",
-   "label": "every night"
+   "to": "checks"
   },
   {
-   "from": "cm",
-   "to": "store",
-   "label": "history"
+   "from": "daily",
+   "to": "scope",
+   "label": "every day",
+   "tech_label": "JOB-01",
+   "loop": true
   },
   {
-   "from": "store",
-   "to": "worklist"
+   "from": "checks",
+   "to": "work"
   },
   {
-   "from": "worklist",
-   "to": "review",
+   "from": "work",
+   "to": "part",
    "label": "open a part"
   },
   {
-   "from": "review",
-   "to": "me",
-   "label": "evidence"
+   "from": "checks",
+   "to": "part"
   },
   {
-   "from": "access",
-   "to": "review"
+   "from": "part",
+   "to": "me"
   },
   {
    "from": "me",
-   "to": "hist",
-   "label": "decision"
+   "to": "dec",
+   "label": "saved"
   },
   {
-   "from": "hist",
-   "to": "progress"
-  },
-  {
-   "from": "progress",
-   "to": "ic"
-  },
-  {
-   "from": "hist",
-   "to": "worklist",
+   "from": "dec",
+   "to": "work",
    "label": "status",
+   "tech_label": "review_status",
    "loop": true
+  },
+  {
+   "from": "dec",
+   "to": "prog"
+  },
+  {
+   "from": "checks",
+   "to": "prog",
+   "label": "agreement"
+  },
+  {
+   "from": "prog",
+   "to": "ic"
   }
  ],
  "steps": [
   {
-   "title": "The monthly report and its data arrive",
-   "text": "The LE report, demand, prices, the bill of materials, the CM price list and the history are read. Nothing in them is changed.",
-   "tech": "Read-only on eo_disposition_poc; BOM read only for the parts in scope.",
+   "title": "Information comes in",
+   "text": "The April LE report, demand, the bill of materials, engineer lists and CM prices are already prepared in the platform.",
+   "tech": "Sources SRC-01 to SRC-09 in eo_disposition_poc, read only.",
    "nodes": [
     "le",
     "sd",
-    "bom",
-    "cm"
+    "sap",
+    "ref"
    ]
   },
   {
-   "title": "Risk parts are prepared",
-   "text": "A nightly job picks the 963 parts and finds, for assemblies, the dominant component and the other parts that use it.",
-   "tech": "JOB-01 runs NB-01 to NB-03; T-01 to T-04.",
+   "title": "Facts are put together",
+   "text": "For each of the 963 parts the facts are collected, and for modules the valuable component and the look-alike parts are found.",
+   "tech": "nb_02 and nb_03 write T-01 to T-04.",
    "nodes": [
     "scope",
-    "rework",
-    "cmmatch"
+    "bom"
    ]
   },
   {
-   "title": "Four rules recommend a route",
-   "text": "Rework, sell back, keep or scrap, in that order. Each part gets a reason and the evidence of all four routes.",
-   "tech": "NB-04 writes T-05, T-06, T-10; no model call.",
+   "title": "Rules recommend a route",
+   "text": "Four rules, in a fixed order, pick rework, sell back, keep or scrap, and every route gets its checks.",
+   "tech": "nb_04 writes T-05 to T-07; JOB-01 runs it daily.",
    "nodes": [
     "rules",
-    "store"
+    "checks",
+    "daily"
    ]
   },
   {
-   "title": "The ME opens the worklist",
-   "text": "The biggest parts come first. The ME filters by route and opens a part.",
-   "tech": "API-01, API-02 on T-09.",
+   "title": "The engineer opens the worklist",
+   "text": "Parts are ranked by excess value. A click on a route card shows only those parts.",
+   "tech": "API-02, API-03 read T-08.",
    "nodes": [
-    "store",
-    "worklist"
+    "work"
    ]
   },
   {
-   "title": "One page shows the evidence",
-   "text": "Facts, the outcome in money of each route, and the checks and data behind every route. Prices show only to the price group.",
-   "tech": "API-03, API-04; masking by role.",
+   "title": "The engineer checks all four routes",
+   "text": "The part page shows the money outcome and the evidence of each route, so a change of route is an informed choice.",
+   "tech": "API-04, API-05 read T-01 to T-06, T-09, T-10.",
    "nodes": [
-    "worklist",
-    "review",
-    "access"
+    "part",
+    "me"
    ]
   },
   {
-   "title": "The ME decides",
-   "text": "Accept, change the route or reject, with a comment. The recommendation and the decision are stored separately.",
-   "tech": "API-09 appends a row to T-11.",
+   "title": "The decision is kept",
+   "text": "Accept, change or reject, with a comment. The decision is added as a new line next to the recommendation.",
+   "tech": "API-06 appends to T-12; review_status flows back to T-08.",
    "nodes": [
-    "review",
     "me",
-    "hist"
+    "dec",
+    "work"
    ]
   },
   {
-   "title": "IC follows progress",
-   "text": "IC sees reviewed and open parts, the agreement with the BU label and the parts where the views differ.",
-   "tech": "API-10 on T-09 and T-12.",
+   "title": "Inventory Control follows progress",
+   "text": "Reviewed and open parts and the differences between rules, engineers and the business unit label are visible in one place.",
+   "tech": "API-08 reads T-08 and T-11.",
    "nodes": [
-    "hist",
-    "progress",
+    "dec",
+    "prog",
     "ic"
+   ]
+  }
+ ],
+ "phases": [
+  {
+   "id": "v1",
+   "short": "v1",
+   "name": "PoC engine",
+   "goal": "Every part in scope has a recommendation, reasons and checks, rebuilt daily from code.",
+   "items": [
+    "Facts and BOM analysis per part",
+    "Rules R1 to R4 with checks",
+    "Daily job and data tests",
+    "Both worked examples correct"
+   ]
+  },
+  {
+   "id": "v2",
+   "short": "v2",
+   "name": "ME review app",
+   "goal": "An engineer reviews a part with all four routes explained and saves a decision.",
+   "items": [
+    "Worklist with route filter",
+    "Part review with evidence",
+    "Accept, change, reject with comment",
+    "Roles and price visibility"
+   ]
+  },
+  {
+   "id": "v3",
+   "short": "v3",
+   "name": "Progress and hand-over",
+   "goal": "Inventory Control sees progress; the PoC is deployed, measured and documented.",
+   "items": [
+    "Progress view",
+    "Deployment and grants",
+    "PoC success report",
+    "Runbook and review-time protocol"
    ]
   }
  ],
  "screens": [
   {
    "id": "SCR-01",
-   "name": "ME worklist",
-   "purpose": "Pick the next part by excess value; filter by route, plant and status."
+   "name": "Worklist",
+   "purpose": "Value at risk by route and the ranked list of parts to review."
   },
   {
    "id": "SCR-02",
    "name": "Part review",
-   "purpose": "Check the evidence of each route and accept, change or reject."
+   "purpose": "Recommendation, outcome per route, evidence per route and the decision panel."
   },
   {
    "id": "SCR-03",
-   "name": "IC progress",
-   "purpose": "See reviewed and open parts and where the views differ."
+   "name": "Progress",
+   "purpose": "Reviewed and open parts, agreement with the BU label, and the parts that differ."
   }
  ],
  "never": [
-  "Use a language model or any AI in the PoC (rules only)",
-  "Execute a disposition or change SAP or any source data",
-  "Replace the ME's decision: every recommendation is reviewed by a person",
-  "Use the BU label as an input to the recommendation",
-  "Overwrite a recommendation with a decision, or edit a decision",
-  "Show contract prices to people outside the price group",
-  "Track execution, route to GPM or show trends (later phases)"
+  "Use AI or a language model: the PoC is rules-based",
+  "Decide for the engineer or execute a disposition automatically",
+  "Use the business unit's label as an input to a recommendation",
+  "Show contract prices to people outside the price-viewer group",
+  "Change SAP data or any source table: all sources are read only",
+  "Track execution, route to the GPM or integrate a supplier portal (later phases)",
+  "Overwrite a decision: it is only ever appended"
  ],
  "decisions": [
   {
-   "question": "Which rule makes one component 'clearly dominant'?",
-   "proposal": "At least 40% of the part's price and at least 1.4 times the next component. Example 1 passes with 47.3% against 32.3%.",
+   "question": "Do the existing silver and gold objects belong to this product?",
+   "proposal": "Reuse them with their names and columns; rebuild them from code (checked: 963 parts, rules 16 / 30 / 369 / 548).",
    "owner": "Both",
-   "ref": "D-05"
+   "ref": "D-02"
   },
   {
-   "question": "Who may see contract prices from the CM price list?",
-   "proposal": "Group eo_disposition_price_viewers: Procurement plus MEs approved by the Security Office. Others see only 'on the list'.",
-   "owner": "Product Owner",
-   "ref": "D-06"
+   "question": "Is rebuilding the existing tables from new notebooks acceptable?",
+   "proposal": "Yes: INSERT OVERWRITE keeps schema and grants; the build stops if the numbers differ.",
+   "owner": "Architect",
+   "ref": "D-03"
   },
   {
-   "question": "Are the groups, service principals and new schemas available?",
-   "proposal": "Three groups and two service principals are created and may create the silver and gold schemas in sandbox_others.",
+   "question": "What does 'clearly the largest and dominant' mean?",
+   "proposal": "Share of the part's own price at least 0.40 and at least 1.4 times the second largest component.",
    "owner": "Architect",
    "ref": "D-04"
   },
   {
-   "question": "Do the route shares look plausible?",
-   "proposal": "Prototype: Rework 16, Sell back 30, Keep 369, Scrap 548 parts. Rules agree with the BU label for 283 of 610 labelled parts.",
-   "owner": "Product Owner",
-   "ref": "D-29"
-  },
-  {
-   "question": "How is the value of a Rework outcome shown?",
-   "proposal": "Excess value times the share of our stock the targets' demand covers; the rework cost stays 'needs a supplier quote'.",
-   "owner": "Product Owner",
-   "ref": "D-09"
-  },
-  {
-   "question": "Which demand counts for a rework target?",
-   "proposal": "Demand at the same plant as the risk part, next 18 months, above zero.",
+   "question": "Who may see contract prices from the CM price list?",
+   "proposal": "Only the group eo_poc_price_viewers: Procurement and engineers the Security Office approves.",
    "owner": "Both",
+   "ref": "D-05"
+  },
+  {
+   "question": "May the decision table store the engineer's login name?",
+   "proposal": "Yes, for the audit; the Security Office confirms because the library asks for no personal data in PoC tables.",
+   "owner": "Product Owner",
+   "ref": "D-06"
+  },
+  {
+   "question": "How are parts without a demand row treated?",
+   "proposal": "The rule result stays (120 parts, EUR 4.64M) and the screens show 'Demand data missing'.",
+   "owner": "Product Owner",
    "ref": "D-08"
   },
   {
-   "question": "What do we do with the CM price list having no currency?",
-   "proposal": "Show the lowest price per part labelled 'currency not stated' and never add it to EUR figures.",
-   "owner": "Product Owner",
-   "ref": "D-10"
-  },
-  {
-   "question": "What about parts missing from the demand data?",
-   "proposal": "120 parts have no supply-and-demand row; they cannot be recommended Keep and the screen says so.",
+   "question": "How is the review time measured?",
+   "proposal": "A facilitator times 2 to 3 engineers with a stopwatch; the app logs no timing.",
    "owner": "Product Owner",
    "ref": "D-11"
   },
   {
-   "question": "How are BU labels compared with the recommendation?",
-   "proposal": "Sell to CM and Sell to Vendor count as Sell back; 'Pending Review' and similar labels are not compared.",
+   "question": "Which comments are required when saving a decision?",
+   "proposal": "Required for change and reject (3 to 1,000 characters), optional for accept.",
    "owner": "Product Owner",
-   "ref": "D-12"
-  },
-  {
-   "question": "How is a decision stored?",
-   "proposal": "Accept copies the route; change needs another route and a comment; reject needs a comment and has no route. Newest row wins.",
-   "owner": "Both",
    "ref": "D-13"
   },
   {
-   "question": "How is the 5-minute review measured?",
-   "proposal": "An observer times 2 to 3 MEs with a stopwatch; the app records no time.",
+   "question": "Which time zone and service window apply?",
+   "proposal": "Asia/Singapore, Monday to Friday 07:00 to 19:00; daily preparation at 06:30.",
    "owner": "Product Owner",
-   "ref": "D-17"
+   "ref": "D-15"
   },
   {
-   "question": "Which schedule and time zone apply?",
-   "proposal": "Daily at 06:00, screens in Asia/Singapore time.",
-   "owner": "Architect",
-   "ref": "D-16"
+   "question": "Are PRD A.3 and the library the definitions of record?",
+   "proposal": "Yes: Genie One found no certified definition of risk inventory, excess value or the four routes.",
+   "owner": "Product Owner",
+   "ref": "D-19"
   }
  ],
  "glossary": [
   {
-   "term": "ME",
-   "meaning": "Manufacturing Engineer: reviews a part and proposes the disposition.",
-   "tech": "app role me"
-  },
-  {
-   "term": "IC",
-   "meaning": "Inventory Control: owns the E\u0026O figure and follows progress.",
-   "tech": "app role ic"
-  },
-  {
    "term": "Risk inventory",
    "meaning": "Stock of a part with no demand in the next 18 months.",
-   "tech": "LE main_category Risk"
-  },
-  {
-   "term": "LE report",
-   "meaning": "Monthly report of every stock line, classified by risk.",
-   "tech": "SRC-01 le_202604"
-  },
-  {
-   "term": "Disposition",
-   "meaning": "What to do with the stock: keep, rework, sell back or scrap.",
-   "tech": "KEEP_FUTURE_DEMAND, REWORK, SELL_BACK_CM, SCRAP"
-  },
-  {
-   "term": "BU label",
-   "meaning": "The disposition the business unit already recorded, if any.",
-   "tech": "bu_disposition, bu_route"
+   "tech": "le_202604.main_category = Risk"
   },
   {
    "term": "Excess value",
-   "meaning": "EUR value of stock not covered by 18 months of demand.",
-   "tech": "excess_value_eur"
+   "meaning": "Value in EUR of the stock not covered by 18 months of demand; ranks the worklist.",
+   "tech": "excess_value_18_months_demand"
   },
   {
-   "term": "Dominant component",
-   "meaning": "One direct component carries most of an assembly's price.",
-   "tech": "T-02 is_significant"
+   "term": "Rework",
+   "meaning": "Turn a module into another module that still has demand by reusing its valuable component.",
+   "tech": "Rule R1, T-02, T-03"
   },
   {
-   "term": "Where-used",
-   "meaning": "Other parts that contain the same component.",
-   "tech": "T-03 where_used_target"
+   "term": "Sell back to CM",
+   "meaning": "The contract manufacturer takes the part back at the agreed price.",
+   "tech": "Rule R2, T-04"
   },
   {
-   "term": "Rework target",
-   "meaning": "Another part with demand that the old part can be reworked into.",
-   "tech": "T-03 has_demand"
+   "term": "Keep for future demand",
+   "meaning": "Hold the stock: it was consumed in the last 24 months and is not end-of-life.",
+   "tech": "Rule R3"
   },
   {
-   "term": "CM",
-   "meaning": "Contract manufacturer that builds parts for ASM.",
-   "tech": "SRC-06"
+   "term": "Significant component",
+   "meaning": "The one component whose price clearly dominates the part's price.",
+   "tech": "bom_component.is_significant"
   },
   {
-   "term": "End-of-life",
-   "meaning": "Engineering marked the part obsolete in Teamcenter.",
-   "tech": "SRC-07 is_eol"
+   "term": "BU label",
+   "meaning": "The business unit's own disposition label; compared, never used by the rules.",
+   "tech": "bu_disposition, bu_agrees"
+  },
+  {
+   "term": "Reviewed before",
+   "meaning": "Engineers already paired the risk part with this target part in the rework list.",
+   "tech": "where_used_target.reviewed_before"
   }
  ],
- "fingerprint": "e6db68464e69",
- "generated": "2026-12-03"
+ "fingerprint": "3b8c989308ce",
+ "generated": "2026-12-09"
 }</script>
 <script>
 (function(){
@@ -1382,5 +1282,3 @@ window.addEventListener('resize', () => { if (cur < 0) fit(null, false); });
 </script>
 </body>
 </html>
-
-
