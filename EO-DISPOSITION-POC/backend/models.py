@@ -313,3 +313,52 @@ class DecisionHistory(BaseModel):
     """API-07: the decisions on one part, newest first."""
 
     items: list[DecisionHistoryItem]
+
+
+class Agreement(BaseModel):
+    """API-08: the recommendation against the BU label. share is null when no part has a label."""
+
+    parts_with_bu_label: int
+    parts_agree: int
+    share: float | None
+
+
+class RouteProgress(RouteSummary):
+    """API-08: the parts with one recommended route, and how many of them are reviewed."""
+
+    reviewed_parts: int
+
+
+# Why a part is in the list of differences.
+DifferenceKind = Literal[
+    "RECOMMENDATION_DIFFERS_FROM_BU", "ME_CHANGED_OR_REJECTED", "ME_DIFFERS_FROM_BU"
+]
+
+
+class DifferenceItem(BaseModel):
+    """API-08: one part that differs. final_route is null for an open and for a rejected part."""
+
+    plant: str
+    material: str
+    material_desc: str | None
+    excess_value_eur: float
+    recommended_route: Route
+    bu_disposition: str | None
+    review_status: ReviewStatus
+    final_route: FinalRoute | None
+    kinds: list[DifferenceKind]
+
+
+class Progress(BaseModel):
+    """API-08: the PoC progress. differences_total also counts the parts behind the limit."""
+
+    parts_total: int
+    reviewed: int
+    open: int
+    accepted: int
+    changed: int
+    rejected: int
+    agreement: Agreement
+    excess_by_route: list[RouteProgress]
+    differences_total: int
+    differences: list[DifferenceItem]

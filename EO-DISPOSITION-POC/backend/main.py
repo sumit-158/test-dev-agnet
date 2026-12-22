@@ -10,7 +10,7 @@ from starlette.responses import FileResponse, Response
 from starlette.types import Scope
 
 from backend.config import get_settings
-from backend.routers import decisions, me, parts, worklist
+from backend.routers import decisions, me, parts, progress, worklist
 
 STATIC_DIR = Path(__file__).parent / "static"
 
@@ -56,6 +56,7 @@ def create_app() -> FastAPI:
     app = FastAPI(title="Risk Inventory Disposition Intelligence Platform")
     app.include_router(me.router)
     app.include_router(worklist.router)
+    app.include_router(progress.router)
     # Before parts: its part route takes every longer address too.
     app.include_router(decisions.router)
     app.include_router(parts.router)
