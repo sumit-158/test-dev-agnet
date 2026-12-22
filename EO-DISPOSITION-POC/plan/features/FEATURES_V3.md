@@ -7,7 +7,7 @@
 | Context library version | 2026.12.02-1 |
 | Source PRD(s) | PRD-001 v3.1 A.2, A.6, A.7, A.8 Progress |
 | Status | Draft |
-| Approved by / date | — / — |
+| Approved by / date | Sumit / 22-12-2026 |
 | Depends on sets | v2 merged |
 
 ## 1. What this feature set delivers
