@@ -1,4 +1,4 @@
-"""v3/F-05: docs/RUNBOOK.md."""
+"""v3/F-05: docs/RUNBOOK.md, and the groups in app.yaml."""
 
 import re
 from pathlib import Path
@@ -54,3 +54,12 @@ def test_v3f05_edge_no_real_address():
     """Mail addresses, web addresses and IDs are placeholders such as <host>."""
     pattern = r"\S*@\S*|https?://[^<\s]\S*|\S*databricks\.(?:com|net)\S*|\b[0-9a-f]{8}-[0-9a-f]{4}-"
     assert re.findall(pattern, read_runbook()) == []
+
+
+def test_v3f03_edge_open_app_keeps_prices_hidden():
+    """Everybody may use the app, so the price group must never be one of the open groups."""
+    text = (PROJECT / "app.yaml").read_text(encoding="utf-8")
+    groups = dict(re.findall(r"- name: (\w+_GROUP)\n    value: (\S+)\n", text))
+    assert set(groups) == {"ME_GROUP", "IC_GROUP", "PRICE_VIEWER_GROUP"}
+    assert groups["PRICE_VIEWER_GROUP"].strip("\"'") != "users"
+    assert groups["PRICE_VIEWER_GROUP"] not in (groups["ME_GROUP"], groups["IC_GROUP"])

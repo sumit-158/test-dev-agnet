@@ -12,9 +12,7 @@ resources:
           sql_warehouse:
             id: ${var.warehouse_id}
             permission: CAN_USE
-      # Both groups open the app. The app itself checks who can save a decision.
+      # Every workspace user is in the built-in group users, so everybody can open the app for now.
       permissions:
-        - group_name: eo_poc_me
-          level: CAN_USE
-        - group_name: eo_poc_ic
+        - group_name: users
           level: CAN_USE

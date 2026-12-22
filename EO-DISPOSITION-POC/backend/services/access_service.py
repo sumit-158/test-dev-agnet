@@ -13,6 +13,10 @@ logger = logging.getLogger(__name__)
 
 GROUP_CACHE_SECONDS = 300
 
+# The built-in group of all workspace users. The group lookup never lists it. As a role group it
+# means every signed-in user: Databricks Apps lets only users with permission on the app through.
+ALL_USERS_GROUP = "users"
+
 # No quote, backslash or space, so the email is safe inside the SCIM filter.
 _EMAIL_PATTERN = re.compile(r'^[^\s"\\]+@[^\s"\\]+$')
 
@@ -57,15 +61,19 @@ def list_user_groups(email: str) -> set[str]:
 def build_user_context(email: str, groups: set[str], settings: Settings) -> UserContext:
     """Derive roles (ME, then IC) and price visibility from the groups.
 
+    A role group ALL_USERS_GROUP is given to everybody; as price group it opens no price.
     Raises PermissionError when the user has no role. The price group alone gives no access.
     """
     role_groups = (("ME", settings.me_group), ("IC", settings.ic_group))
-    roles = tuple(role for role, group in role_groups if group in groups)
+    roles = tuple(
+        role for role, group in role_groups if group == ALL_USERS_GROUP or group in groups
+    )
     if not roles:
         raise PermissionError("The user is in no role group")
+    price_group = settings.price_viewer_group
     return UserContext(
         email=email,
         roles=roles,
         can_decide="ME" in roles,
-        can_see_prices=settings.price_viewer_group in groups,
+        can_see_prices=price_group != ALL_USERS_GROUP and price_group in groups,
     )

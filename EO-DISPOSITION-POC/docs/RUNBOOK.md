@@ -6,7 +6,17 @@ This proof of concept (PoC) lists risk inventory parts with a high excess value 
 
 ## Groups and access
 
-A workspace administrator creates three groups in the workspace and adds the members.
+### How it is now
+
+The three groups of the PoC do not exist yet. In `app.yaml`, `ME_GROUP` and `IC_GROUP` have the value `users`. This value means every signed-in user of the workspace.
+
+- **Everybody in the workspace can open the app and save decisions.** A saved decision is permanent. The app stores it with the login name of the user.
+- Everybody who opens the app can see these login names. The Security Office must still confirm this (D-06).
+- **Nobody sees contract prices in the app.** The app shows `Price hidden`. The prices need the approval of the Security Office (D-05).
+
+### How to limit the access later
+
+A workspace administrator creates these groups in the workspace and adds the members.
 
 | Group | Who belongs to it | What the members can do |
 |---|---|---|
@@ -14,10 +24,22 @@ A workspace administrator creates three groups in the workspace and adds the mem
 | `eo_poc_ic` | Inventory Control (IC) | Read all screens |
 | `eo_poc_price_viewers` | Members of Procurement, and MEs that the Security Office approves | See the contract prices of the CM price list |
 
-- **The price group needs the approval of the Security Office (D-05).** Add nobody before the Security Office has approved the member list.
-- The price group alone does not open the app. A price viewer must also be in `eo_poc_me` or `eo_poc_ic`.
-- A change of a group shows in the app after up to 5 minutes.
-- The app stores the login name of the ME with each decision. Only MEs and IC see it. The Security Office must still confirm this (D-06).
+To limit who can open the app and save decisions:
+
+1. Create `eo_poc_me` and `eo_poc_ic` and add the members.
+2. In `app.yaml`, set `ME_GROUP` to `eo_poc_me` and `IC_GROUP` to `eo_poc_ic`.
+3. In `resources/app.yml`, replace the entry for `users` under `permissions` with two entries, one for `eo_poc_me` and one for `eo_poc_ic`. Both have the level `CAN_USE`.
+4. Deploy again: do steps 1 to 7 of "Deploy".
+5. Check with an IC user who is not an ME. On a part, the user sees `Only Manufacturing Engineers can save a decision.`
+
+To show the contract prices to some users:
+
+- **The price group needs the approval of the Security Office (D-05).** Do not create `eo_poc_price_viewers` before the Security Office has approved the member list.
+- The group works as soon as it exists with its members. No deployment is needed.
+- Never set `PRICE_VIEWER_GROUP` in `app.yaml` to `users`. The app then shows the contract prices to nobody, not even to approved members.
+- The price group alone does not open the app. After you limit the access, a price viewer must also be in `eo_poc_me` or `eo_poc_ic`.
+
+A change of a group shows in the app after up to 5 minutes.
 
 ## Deploy
 
@@ -30,17 +52,15 @@ The commands are for a Bash terminal. On Windows, use Git Bash or WSL. Replace e
 You need:
 
 - the Databricks CLI, and Node.js 20 or newer (it includes `npm`)
-- the three groups with their members (see above)
-- a service principal for the daily job, and the right to use it (role Service Principal User)
+- read access to the source tables (schema `eo_disposition_poc`) and write access to the schemas `eo_disposition_silver` and `eo_disposition_gold`, because the daily job runs with your rights (see "Daily preparation")
 - an administrator who can give access rights in the catalog `sandbox_others`
-- these four values:
+- these three values:
 
 | Placeholder | Value |
 |---|---|
 | `<host>` | Web address of the workspace |
 | `<id>` | ID of the SQL warehouse |
 | `<mail>` | Mail address that gets a message when the daily job fails |
-| `<sp>` | Application ID of the job service principal |
 
 ### Steps
 
@@ -63,13 +83,12 @@ You need:
    export DATABRICKS_CONFIG_PROFILE="<profile name>"
    ```
 
-3. Set the four values. Do this again in every new terminal.
+3. Set the three values. Do this again in every new terminal.
 
    ```bash
    export BUNDLE_VAR_workspace_host="<host>"
    export BUNDLE_VAR_warehouse_id="<id>"
    export BUNDLE_VAR_alert_email="<mail>"
-   export BUNDLE_VAR_job_sp="<sp>"
    ```
 
    You see no output. Every `databricks bundle` command needs these values.
@@ -96,7 +115,7 @@ You need:
 6. Deploy the app and the daily job.
 
    ```bash
-   databricks bundle deploy -t dev --var workspace_host=<host> --var warehouse_id=<id> --var alert_email=<mail> --var job_sp=<sp>
+   databricks bundle deploy -t dev --var workspace_host=<host> --var warehouse_id=<id> --var alert_email=<mail>
    ```
 
    You see `Deployment complete!`. After step 3 you can also use the short form `databricks bundle deploy -t dev`.
@@ -115,12 +134,12 @@ You need:
    databricks apps get eo-disposition-poc
    ```
 
-   Copy the value of `service_principal_client_id`. This is the `<app client id>` in the next step. The `<job sp client id>` is the same value as `<sp>`.
+   Copy the value of `service_principal_client_id`. This is the `<app client id>` in the next step.
 
-9. Give the app and the job access to the data. Write the access rights to a file outside the repository.
+9. Give the app access to the data. Write the access rights to a file outside the repository.
 
    ```bash
-   sed "s/APP_SP/<app client id>/g; s/JOB_SP/<job sp client id>/g" docs/grants.sql > /tmp/eo_grants.sql
+   sed "s/APP_SP/<app client id>/g" docs/grants.sql > /tmp/eo_grants.sql
    ```
 
    You see no output. Give the file `/tmp/eo_grants.sql` to the administrator. The administrator runs all its statements in the SQL editor. Every statement must end without an error.
@@ -133,11 +152,11 @@ For a later deployment, do steps 1 to 7 and step 10. Do steps 8 and 9 again only
 
 Do not save a decision in these checks. A saved decision is permanent.
 
-1. An ME opens the app. The worklist shows `963 parts`. The ME opens a part and sees the button `Save decision`.
-2. An IC user who is not an ME opens a part. The user sees `Only Manufacturing Engineers can save a decision.`
-3. A price viewer sets the filter `Route` to `Sell back to CM` and opens a part. The tab `Sell back to CM` shows the column `Unit price`.
-4. A user who is not a price viewer opens the same part and tab. The user sees `Price hidden` and no contract price.
-5. Run the daily job once by hand (see "Daily preparation"). All five tasks end without an error.
+Any user of the workspace can do checks 1 and 2.
+
+1. Open the app. The worklist shows `963 parts`. Open a part. You see the button `Save decision`.
+2. Set the filter `Route` to `Sell back to CM` and open a part. The tab `Sell back to CM` shows `Price hidden` and no contract price.
+3. Run the daily job once by hand (see "Daily preparation"). All five tasks end without an error.
 
 ### When something goes wrong
 
@@ -146,9 +165,8 @@ Do not save a decision in these checks. A saved decision is permanent.
 | `no value assigned to required variable` | Do step 3 again in this terminal. |
 | The address of the app shows an error 404 | The screens are missing. Do steps 4, 6 and 7 again. |
 | `The data could not be read. Try again.` | The administrator has not run the access rights yet, or a statement failed. Do steps 8 and 9. |
-| One user gets `You do not have access to this app. Ask the app owner to add you to a role group.` | Add the user to `eo_poc_me` or `eo_poc_ic`. Wait 5 minutes. |
-| Every user gets this message, but the groups are right | The app may not be allowed to read the group members. Ask a workspace administrator. |
-| The first job run fails with a permission error on a notebook | The job service principal cannot read the files of the bundle. They are in the workspace folder of the person who deployed. Give the service principal read access to that folder. |
+| One user gets `You do not have access to this app. Ask the app owner to add you to a role group.` | With the value `users` in `ME_GROUP` or `IC_GROUP`, this message cannot come. If it comes, check both values in `app.yaml`, and check that the last deployment was started (step 7). If you have limited the access, add the user to `eo_poc_me` or `eo_poc_ic`. Wait 5 minutes. |
+| Every user gets this message | Check `ME_GROUP` and `IC_GROUP` in `app.yaml`, and check that the last deployment was started (step 7). If you have limited the access and the groups are right, the app may not be allowed to read the group members. Ask a workspace administrator. |
 
 ## Daily preparation
 
@@ -157,6 +175,15 @@ The job `eo_poc_prepare_daily` prepares the data for the app. It runs every day 
 The job has five tasks, in this order: `prepare_scope`, `prepare_bom`, `prepare_recommendation`, `create_gold_views`, `test_data_contract`.
 
 When a run fails, Databricks sends a mail to the address in `alert_email`.
+
+### Who the job runs as
+
+The job runs with the identity and the rights of the person who deployed it.
+
+- This person needs read access to the source tables in `eo_disposition_poc`, and write access to the schemas `eo_disposition_silver` and `eo_disposition_gold`.
+- The job stops working when the account of this person is disabled or loses these rights.
+- **The same person must do every deployment.** The records of a deployment are in the workspace folder of this person. A deployment by another person does not find them: it creates a second job `eo_poc_prepare_daily`, and it cannot create the app, because an app with this name already exists. Ask a developer before you change the person.
+- For more than a PoC, a service principal is the better choice, because it does not depend on one person.
 
 ### Run the job again
 

@@ -1,6 +1,7 @@
 """v2/F-01: settings, SQL client, roles and GET /api/me."""
 
 import logging
+from dataclasses import replace
 from datetime import date, datetime, timezone
 from decimal import Decimal
 from types import SimpleNamespace
@@ -320,6 +321,59 @@ def test_f01_edge_failures_do_not_log_the_email(client, workspace_client, caplog
     client.get("/api/me", headers={"X-Forwarded-Email": "me.test@example.com"})
     backend_log = [r.getMessage() for r in caplog.records if r.name.startswith("backend")]
     assert backend_log == ["Group lookup failed: RuntimeError"]
+
+
+# v3/F-03: the app is open to every signed-in user (ME_GROUP and IC_GROUP are "users")
+
+
+@pytest.fixture
+def open_settings(settings) -> Settings:
+    return replace(settings, me_group="users", ic_group="users")
+
+
+def test_v3f03_open_app_gives_both_roles_but_no_prices(open_settings):
+    # The group lookup never lists the built-in group "users".
+    user = build_user_context("new.test@example.com", set(), open_settings)
+    assert user.roles == ("ME", "IC")
+    assert user.can_decide is True
+    assert user.can_see_prices is False
+
+
+def test_v3f03_open_app_shows_prices_to_the_price_group(open_settings):
+    user = build_user_context("new.test@example.com", {"eo_poc_price_viewers"}, open_settings)
+    assert user.can_see_prices is True
+
+
+def test_v3f03_only_me_group_open(settings):
+    user = build_user_context("new.test@example.com", set(), replace(settings, me_group="users"))
+    assert user.roles == ("ME",)
+
+
+@pytest.mark.parametrize("groups", [set(), {"users"}, {"users", "eo_poc_price_viewers"}])
+def test_v3f03_price_group_users_never_shows_prices(open_settings, groups):
+    wrong = replace(open_settings, price_viewer_group="users")
+    assert build_user_context("new.test@example.com", groups, wrong).can_see_prices is False
+
+
+def test_v3f03_open_app_me_route(client, workspace_client, monkeypatch):
+    monkeypatch.setenv("ME_GROUP", "users")
+    monkeypatch.setenv("IC_GROUP", "users")
+    users_list = workspace_client.return_value.users.list
+    users_list.side_effect = lambda **_: iter([SimpleNamespace(groups=None)])
+    headers = {"X-Forwarded-Email": "new.test@example.com"}
+    response = client.get("/api/me", headers=headers)
+    assert response.status_code == 200
+    assert response.json() == {
+        "email": "new.test@example.com",
+        "roles": ["ME", "IC"],
+        "can_decide": True,
+        "can_see_prices": False,
+    }
+    # The open app still needs an identity and a lookup that works.
+    assert client.get("/api/me").status_code == 401
+    access_service._group_cache.clear()
+    users_list.side_effect = OSError("no network")
+    assert client.get("/api/me", headers=headers).status_code == 503
 
 
 # Static frontend

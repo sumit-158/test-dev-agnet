@@ -21,8 +21,6 @@ variables:
     description: ID of the SQL warehouse the app queries
   alert_email:
     description: Address that receives the email when the daily job fails
-  job_sp:
-    description: Application ID of the service principal that runs the daily job
   workspace_host:
     description: >-
       Workspace URL passed by the planned deploy commands. Not used by the target, because the CLI

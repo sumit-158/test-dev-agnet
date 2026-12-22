@@ -11,8 +11,7 @@ resources:
         timezone_id: "Asia/Singapore"
         pause_status: UNPAUSED
       max_concurrent_runs: 1
-      run_as:
-        service_principal_name: ${var.job_sp}
+      # No run_as: the job runs with the identity of the person who deploys the bundle.
       email_notifications:
         on_failure:
           - ${var.alert_email}

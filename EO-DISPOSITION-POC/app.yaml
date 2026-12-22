@@ -12,10 +12,14 @@ env:
   # The SQL warehouse resource of the app.
   - name: WAREHOUSE_ID
     valueFrom: sql-warehouse
+  # users means every signed-in user of the workspace, so everybody may use the app for now.
   - name: ME_GROUP
-    value: eo_poc_me
+    value: users
   - name: IC_GROUP
-    value: eo_poc_ic
+    value: users
+  # Never set this to users: the prices are only for the members of a real group.
+  # The group does not exist yet, so nobody sees a contract price.
+  # It needs the approval of the Security Office (BR-09, D-05).
   - name: PRICE_VIEWER_GROUP
     value: eo_poc_price_viewers
   - name: DISPLAY_TIMEZONE
