@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>EODISP-001 wireframe — Risk inventory disposition (Draft)</title>
+<style>
+:root{
+  --asm-ink:#1A1F36; --asm-navy:#003B5C; --asm-blue:#0E5CAD; --asm-cyan:#00B4D8; --asm-mist:#E6EEF5;
+  --asm-paper:#F7F9FC; --asm-line:#D7DEE8; --asm-muted:#6B7280; --asm-ok:#10B981; --asm-warn:#F59E0B; --asm-err:#EF4444;
+  --asm-ok-text:#047857; --asm-ok-tint:#ECFDF5; --asm-warn-text:#B45309; --asm-warn-tint:#FFFBEB; --asm-err-text:#B91C1C; --asm-err-tint:#FEF2F2;
+  --asm-white:#FFFFFF; --asm-note:#FFF7D6; --asm-note-line:#E9D58A;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--asm-paper);color:var(--asm-ink);font:14px/1.45 Inter,system-ui,sans-serif}
+.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+a{color:var(--asm-blue)}
+.doc{max-width:1500px;margin:0 auto;padding:24px}
+.doc h1{font-size:24px;margin:0 0 4px}
+.meta{color:var(--asm-muted);margin-bottom:12px}
+.index{background:var(--asm-white);border:1px solid var(--asm-line);border-radius:12px;padding:12px 16px;margin-bottom:24px}
+.index li{margin:2px 0}
+section.scr{margin:36px 0}
+.scrhead{background:var(--asm-white);border:1px solid var(--asm-line);border-radius:12px;padding:12px 16px;margin-bottom:12px}
+.scrhead h2{margin:0 0 4px;font-size:20px}
+.scrhead p{margin:2px 0;color:var(--asm-muted)}
+.note{background:var(--asm-note);border:1px solid var(--asm-note-line);border-radius:8px;padding:8px 12px;margin:8px 0;font-size:13px}
+.wrap{overflow-x:auto;padding-bottom:8px}
+.frame{width:1440px;background:var(--asm-paper);border:1px solid var(--asm-line);border-radius:12px;overflow:hidden;box-shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.10)}
+.appbar{height:56px;background:var(--asm-navy);color:var(--asm-white);display:flex;align-items:center;gap:24px;padding:0 24px}
+.appbar .brand{font-weight:600;font-size:16px}
+.appbar nav a{color:var(--asm-white);text-decoration:none;padding:18px 4px;margin-right:16px;opacity:.8}
+.appbar nav a.on{opacity:1;border-bottom:3px solid var(--asm-cyan)}
+.appbar .user{margin-left:auto;font-size:13px;opacity:.85}
+.body{display:flex}
+.main{flex:1;padding:20px 24px;min-width:0}
+.side{width:400px;border-left:1px solid var(--asm-line);background:var(--asm-white);padding:16px;display:flex;flex-direction:column;gap:10px}
+.title{display:flex;align-items:baseline;gap:12px}
+.title h3{margin:0;font-size:24px;font-weight:600}
+.src{color:var(--asm-muted);font-size:12px;margin:4px 0 16px}
+.kpis{display:grid;grid-template-columns:1.3fr repeat(4,1fr) .9fr;gap:12px;margin-bottom:12px}
+.card{background:var(--asm-white);border:1px solid var(--asm-line);border-radius:12px;padding:12px 14px;box-shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.10)}
+.card .l{color:var(--asm-muted);font-size:12px}
+.card .v{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+.card .n{font-size:12px;color:var(--asm-muted)}
+.card.sel{outline:3px solid var(--asm-blue)}
+.chart{display:grid;grid-template-columns:160px 1fr 110px;gap:6px 10px;align-items:center;font-size:13px}
+.bar{height:14px;background:var(--asm-cyan);border-radius:3px}
+.filters{display:flex;gap:8px;align-items:center;margin:14px 0 10px}
+.sel-box{border:1px solid var(--asm-line);border-radius:8px;background:var(--asm-white);padding:7px 12px;min-width:120px}
+.search{flex:1;max-width:360px;border:1px solid var(--asm-line);border-radius:8px;background:var(--asm-white);padding:7px 12px;color:var(--asm-muted)}
+table{border-collapse:collapse;width:100%;background:var(--asm-white);border:1px solid var(--asm-line);border-radius:12px;overflow:hidden}
+th{background:var(--asm-paper);text-align:left;font-weight:600;font-size:12px;color:var(--asm-muted);padding:8px 10px;border-bottom:1px solid var(--asm-line)}
+td{padding:8px 10px;border-bottom:1px solid var(--asm-line);vertical-align:top}
+tr.hl td{background:var(--asm-mist)}
+.chip{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:500;white-space:nowrap}
+.r-rw{background:#E3EEFA;color:var(--asm-blue)} .r-sb{background:#E0F7FB;color:#0E6A80}
+.r-kp{background:var(--asm-ok-tint);color:var(--asm-ok-text)} .r-sc{background:var(--asm-err-tint);color:var(--asm-err-text)}
+.s-open{background:var(--asm-mist);color:var(--asm-ink)} .s-ok{background:var(--asm-ok-tint);color:var(--asm-ok-text)}
+.s-warn{background:var(--asm-warn-tint);color:var(--asm-warn-text)} .s-err{background:var(--asm-err-tint);color:var(--asm-err-text)}
+.poss span{display:inline-block;width:22px;text-align:center;border:1px solid var(--asm-line);border-radius:4px;margin-right:2px;font-size:11px;color:var(--asm-muted)}
+.poss span.y{background:var(--asm-blue);color:var(--asm-white);border-color:var(--asm-blue)}
+.btn{display:inline-block;border-radius:8px;padding:8px 14px;font-weight:500;border:1px solid var(--asm-blue);text-decoration:none}
+.btn-primary{background:var(--asm-blue);color:var(--asm-white)} .btn-outline{background:var(--asm-white);color:var(--asm-blue)}
+.btn-ghost{border-color:transparent;color:var(--asm-blue);background:transparent}
+.grid2{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 16px}
+.facts div .l{color:var(--asm-muted);font-size:12px}
+.outcomes{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:12px 0}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--asm-line);margin:16px 0 10px}
+.tabs a{padding:8px 14px;text-decoration:none;color:var(--asm-muted)}
+.tabs a.on{color:var(--asm-blue);border-bottom:3px solid var(--asm-blue);font-weight:600}
+.checks li{list-style:none;margin:4px 0}
+.checks{padding:0;margin:0 0 12px}
+.ok{color:var(--asm-ok-text)} .fail{color:var(--asm-err-text)} .nr{color:var(--asm-muted)}
+.rec{border-left:4px solid var(--asm-blue)}
+.decision{position:sticky;top:0;border:2px solid var(--asm-blue)}
+.radio{display:flex;gap:16px;margin:8px 0}
+.field{border:1px solid var(--asm-line);border-radius:8px;padding:8px;background:var(--asm-white);color:var(--asm-muted);margin:6px 0}
+.hist li{margin:6px 0;font-size:13px}
+.msg{border-radius:10px;padding:8px 10px;font-size:13px}
+.msg.q{background:var(--asm-mist);align-self:flex-end;max-width:85%}
+.msg.a{background:var(--asm-paper);border:1px solid var(--asm-line)}
+.msg .s{color:var(--asm-muted);font-size:11px;margin-top:6px}
+.sugg span{display:inline-block;border:1px solid var(--asm-line);border-radius:999px;padding:3px 10px;margin:3px 3px 0 0;font-size:12px;color:var(--asm-blue);background:var(--asm-white)}
+.toast{background:var(--asm-ok-tint);color:var(--asm-ok-text);border:1px solid var(--asm-ok);border-radius:8px;padding:8px 12px;display:inline-block}
+.state{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:16px}
+.state .frame{width:auto}
+.skel{height:14px;background:var(--asm-mist);border-radius:4px;margin:10px 0}
+.empty{text-align:center;padding:40px;color:var(--asm-muted)}
+.err{background:var(--asm-err-tint);color:var(--asm-err-text);border:1px solid var(--asm-err);border-radius:8px;padding:10px 12px}
+.sm{font-size:12px;color:var(--asm-muted)}
+.prog{height:10px;border-radius:5px;background:var(--asm-mist);overflow:hidden}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--asm-blue),var(--asm-cyan))}
+h4{margin:14px 0 6px;font-size:15px}
+</style>
+</head>
+<body>
+<div class="doc">
+<h1>Risk inventory disposition — wireframe for review</h1>
+<div class="meta">Project <b>EODISP-001</b> · PRD v3.2 (Addenda A, B) · TSD-EODISP-001 v1.0 · <b>Status: Draft</b> · 2026-12-22 · Desktop 1440 px (the PRD names no tablet or mobile device) · All values from the planner's data checks on <span class="mono">sandbox_others</span> and <span class="mono">gops_oi_dev.published_erp_sap</span> (TSD §18); review statuses are the start state (no decisions yet).</div>
+<div class="index"><b>Screens</b>
+<ul>
+<li><a href="#SCR-01">SCR-01 Risk inventory worklist</a> — states: <a href="#SCR-01-states">loading, empty, error, permission</a></li>
+<li><a href="#SCR-02">SCR-02 Part review — 8200 | 1240-730-01 (worked example 1)</a> — <a href="#SCR-02-1300">Rework view of 1300-337-01 (worked example 2)</a>, <a href="#SCR-02-routes">Sell back, Keep, Scrap views</a>, <a href="#SCR-02-states">success, error, assistant unavailable</a></li>
+<li><a href="#SCR-03">SCR-03 Review progress</a></li>
+</ul>
+Clickable app-like version: <span class="mono">plan/wireframe_sandbox.html</span>.</div>
+
+<!-- ============ SCR-01 ============ -->
+<section class="scr" id="SCR-01">
+<div class="scrhead"><h2>SCR-01 Risk inventory worklist</h2>
+<p><b>User:</b> ME (plants 8200, 2900) and IC · <b>Primary job:</b> pick the next part to review, by excess value · <b>Archetype:</b> overview + list</p>
+<p><b>User stories:</b> FR-002 prioritisation, FR-009 filters (plant, route, status), A.8 Worklist summary and chart, B.5 population questions · <b>Features:</b> v2/F-05 (API-01), v2/F-08, v3/F-09 (panel)</p></div>
+<div class="note">Clicking a route card or a bar filters the list to that route; clicking it again shows all routes (A.8). Summary cards keep their totals while the list is filtered. Sorting: Part, Stock, Excess value. Bold element of this screen: the route cards.</div>
+<div class="wrap"><div class="frame">
+<div class="appbar"><span class="brand">Risk inventory disposition</span><nav><a class="on" href="#SCR-01">Worklist</a><a href="#SCR-03">Progress</a></nav><span class="user">ME · plant 8200</span></div>
+<div class="body"><div class="main">
+<div class="title"><h3>Risk inventory worklist</h3><span class="sm">April 2026 LE report · plants 8200 and 2900 · excess value EUR 10,000 or more</span></div>
+<div class="src">Data dates: LE report 2026-04-30 · supply and demand 2026-05-01 · BOM 2026-11-02 · material master 2026-11-03 · CM price list 2025-11-04 · Teamcenter, scrap, MB51 2026-05-25</div>
+<div class="kpis">
+<div class="card"><div class="l">Excess value at risk</div><div class="v">EUR 43,456,747</div><div class="n">963 parts</div></div>
+<div class="card"><div class="l"><span class="chip r-rw">Rework</span></div><div class="v">16</div><div class="n">EUR 1,877,786</div></div>
+<div class="card"><div class="l"><span class="chip r-sb">Sell back to CM</span></div><div class="v">30</div><div class="n">EUR 1,371,405</div></div>
+<div class="card"><div class="l"><span class="chip r-kp">Keep for future demand</span></div><div class="v">369</div><div class="n">EUR 15,832,114</div></div>
+<div class="card"><div class="l"><span class="chip r-sc">Scrap</span></div><div class="v">548</div><div class="n">EUR 24,375,442</div></div>
+<div class="card"><div class="l">Reviewed</div><div class="v">0 of 963</div><div class="prog"><i style="width:0%"></i></div></div>
+</div>
+<div class="card"><div class="l" style="margin-bottom:6px">Excess value by recommended route (EUR)</div>
+<div class="chart">
+<span>Scrap</span><div class="bar" style="width:100%"></div><span class="num">24,375,442</span>
+<span>Keep for future demand</span><div class="bar" style="width:65%"></div><span class="num">15,832,114</span>
+<span>Rework</span><div class="bar" style="width:7.7%"></div><span class="num">1,877,786</span>
+<span>Sell back to CM</span><div class="bar" style="width:5.6%"></div><span class="num">1,371,405</span>
+</div></div>
+<div class="filters"><span class="sel-box">All plants ▾</span><span class="sel-box">All routes ▾</span><span class="sel-box">All statuses ▾</span><span class="search">Search part or description</span><span class="sm">963 parts</span></div>
+<table>
+<tr><th>Plant</th><th>Part ▾</th><th>Description</th><th class="num">Stock</th><th class="num">Excess value EUR ▼</th><th>Recommended</th><th>Possible routes</th><th>BU label</th><th>Status</th></tr>
+<tr><td>8200</td><td class="mono">1089-829-06</td><td>ASSY-EMERALD G0 V6.0</td><td class="num">3</td><td class="num">1,004,814</td><td><span class="chip r-sc">Scrap · R4</span></td><td class="poss"><span>RW</span><span>SB</span><span>KP</span><span class="y">SC</span></td><td>Opportunity for Future Demand <span class="fail">✕ differs</span></td><td><span class="chip s-open">Open</span></td></tr>
+<tr><td>2900</td><td class="mono">MC106S10200</td><td>MC106S10200</td><td class="num">52</td><td class="num">1,001,951</td><td><span class="chip r-sc">Scrap · R4</span></td><td class="poss"><span>RW</span><span>SB</span><span>KP</span><span class="y">SC</span></td><td>Proposed to Scrap <span class="ok">✓ agrees</span></td><td><span class="chip s-open">Open</span></td></tr>
+<tr><td>2900</td><td class="mono">MC106S10100</td><td>MC106S10100</td><td class="num">52</td><td class="num">819,778</td><td><span class="chip r-sc">Scrap · R4</span></td><td class="poss"><span>RW</span><span>SB</span><span>KP</span><span class="y">SC</span></td><td>Proposed to Scrap <span class="ok">✓ agrees</span></td><td><span class="chip s-open">Open</span></td></tr>
+<tr><td>8200</td><td class="mono"><a href="#SCR-02-1300">1300-337-01</a></td><td>INSTL-GP 2HCL/3ETCH/1DEP/2DOP</td><td class="num">7</td><td class="num">676,411</td><td><span class="chip r-rw">Rework · R1</span></td><td class="poss"><span class="y">RW</span><span>SB</span><span class="y">KP</span><span class="y">SC</span></td><td>Rework <span class="ok">✓ agrees</span></td><td><span class="chip s-open">Open</span></td></tr>
+<tr><td>8200</td><td class="mono">1199-933-01</td><td>ASSY-DUAL HIG P3000 VC G1 V2</td><td class="num">6</td><td class="num">638,082</td><td><span class="chip r-kp">Keep · R3</span></td><td class="poss"><span>RW</span><span>SB</span><span class="y">KP</span><span class="y">SC</span></td><td>Opportunity for Future Demand <span class="ok">✓ agrees</span></td><td><span class="chip s-open">Open</span></td></tr>
+<tr><td>8200</td><td class="mono">1239-158-01</td><td>HEATER- ALN330 ESC GEN2 IMPVT4 ASSY</td><td class="num">20</td><td class="num">594,146</td><td><span class="chip r-sc">Scrap · R4</span></td><td class="poss"><span>RW</span><span>SB</span><span>KP</span><span class="y">SC</span></td><td>Sell to CM <span class="fail">✕ differs</span></td><td><span class="chip s-open">Open</span></td></tr>
+<tr><td>8200</td><td class="mono">1249-417-01</td><td>KIT-XP8-300/QCM PEALD GENERIC</td><td class="num">2</td><td class="num">559,854</td><td><span class="chip r-sc">Scrap · R4</span></td><td class="poss"><span>RW</span><span>SB</span><span>KP</span><span class="y">SC</span></td><td>Pending Review <span class="nr">— no route label</span></td><td><span class="chip s-open">Open</span></td></tr>
+<tr><td>8200</td><td class="mono">1253-174-01</td><td>ASSY-REFLECTOR UPPER ESA</td><td class="num">18</td><td class="num">462,060</td><td><span class="chip r-rw">Rework · R1</span></td><td class="poss"><span class="y">RW</span><span>SB</span><span class="y">KP</span><span class="y">SC</span></td><td>Opportunity for Future Demand <span class="fail">✕ differs</span></td><td><span class="chip s-open">Open</span></td></tr>
+<tr><td>8200</td><td class="mono">1255-146-01</td><td>QTZ PEDESTAL ATM-HT</td><td class="num">33</td><td class="num">453,980</td><td><span class="chip r-kp">Keep · R3</span></td><td class="poss"><span>RW</span><span>SB</span><span class="y">KP</span><span class="y">SC</span></td><td>Opportunity for Future Demand <span class="ok">✓ agrees</span></td><td><span class="chip s-open">Open</span></td></tr>
+<tr><td>8200</td><td class="mono">1174-943-01</td><td>GOLD - PLATING MATERIAL 99% PURE</td><td class="num">5.055</td><td class="num">440,426</td><td><span class="chip r-kp">Keep · R3</span></td><td class="poss"><span>RW</span><span>SB</span><span class="y">KP</span><span class="y">SC</span></td><td>Pending Review <span class="nr">— no route label</span></td><td><span class="chip s-open">Open</span></td></tr>
+<tr><td colspan="9" class="sm">… rows 11–32 …</td></tr>
+<tr class="hl"><td>8200</td><td class="mono"><a href="#SCR-02">1240-730-01</a></td><td>INSTL-GP 3HCL/3ETCH/5DEP/2DOP ES</td><td class="num">3</td><td class="num">337,325</td><td><span class="chip r-rw">Rework · R1</span></td><td class="poss"><span class="y">RW</span><span>SB</span><span class="y">KP</span><span class="y">SC</span></td><td>Rework <span class="ok">✓ agrees</span></td><td><span class="chip s-open">Open</span></td></tr>
+</table>
+<div class="sm" style="margin-top:8px">Showing 1–50 of 963 · 50 per page · Possible routes: RW Rework, SB Sell back to CM, KP Keep, SC Scrap (filled = all checks pass)</div>
+</div>
+<aside class="side">
+<b>Part assistant</b><span class="sm">Ask about the parts in scope.</span>
+<div class="sugg"><span>How much excess value is recommended for Scrap at plant 2900?</span><span>Which parts disagree with the BU label?</span><span>How many parts are still open?</span></div>
+<div class="msg q">How much excess value is recommended for Scrap at plant 2900?</div>
+<div class="msg a">At plant 2900, <b>219 parts</b> with <b>EUR 10,496,892</b> excess value are recommended for Scrap. The other 15 parts at 2900 are recommended for Keep (EUR 674,182).<div class="s">Sources: gold_eo.fact_worklist — LE report 2026-04-30</div></div>
+<div class="field">Ask a question</div><a class="btn btn-primary" href="#SCR-01">Ask</a>
+</aside>
+</div></div></div>
+<div class="note">The assistant answer above uses real values (TSD §18). Population questions run tool <span class="mono">query_worklist</span>.</div>
+
+<div id="SCR-01-states" class="state">
+<div><b>Loading</b><div class="frame"><div class="appbar"><span class="brand">Risk inventory disposition</span></div><div class="main"><div class="skel" style="width:40%"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel" style="width:80%"></div></div></div></div>
+<div><b>Empty (search "zzz")</b><div class="frame"><div class="appbar"><span class="brand">Risk inventory disposition</span></div><div class="main"><div class="empty">No parts match these filters. Clear filters to see all 963 parts.<br><br><a class="btn btn-outline" href="#SCR-01">Clear filters</a></div></div></div></div>
+<div><b>Error</b><div class="frame"><div class="appbar"><span class="brand">Risk inventory disposition</span></div><div class="main"><div class="err">The worklist could not be loaded. Check your connection and try again.</div><br><a class="btn btn-outline" href="#SCR-01">Retry</a></div></div></div>
+<div><b>Permission (user not in oi-eo-reviewers)</b><div class="frame"><div class="appbar"><span class="brand">Risk inventory disposition</span></div><div class="main"><div class="empty">You do not have access to the disposition worklist. Ask Inventory Control to add you to oi-eo-reviewers.</div></div></div></div>
+</div>
+</section>
+
+<!-- ============ SCR-02 ============ -->
+<section class="scr" id="SCR-02">
+<div class="scrhead"><h2>SCR-02 Part review — 8200 | 1240-730-01 (A.4 worked example 1)</h2>
+<p><b>User:</b> ME · <b>Primary job:</b> check the recommendation against the analysis of each route and record Accept / Change / Reject · <b>Archetype:</b> review / approve + detail</p>
+<p><b>User stories:</b> FR-003, FR-004, FR-005, FR-006, FR-008, AIR-005, A.8 Part review, B.5 part questions · <b>Features:</b> v2/F-06 (API-02, API-03), v2/F-07 (API-04, API-05), v2/F-09, v3/F-09</p></div>
+<div class="note">Bold element: the decision panel (sticky, blue outline). Outcome cards open their route tab. The recommended route's outcome card is selected. BU label is for comparison only (A.3).</div>
+<div class="wrap"><div class="frame">
+<div class="appbar"><span class="brand">Risk inventory disposition</span><nav><a class="on" href="#SCR-01">Worklist</a><a href="#SCR-03">Progress</a></nav><span class="user">ME · plant 8200</span></div>
+<div class="body"><div class="main">
+<div class="sm"><a href="#SCR-01">Worklist</a> / 8200 / 1240-730-01</div>
+<div class="title"><h3 class="mono">1240-730-01</h3><span>INSTL-GP 3HCL/3ETCH/5DEP/2DOP ES · plant 8200</span><span class="chip s-open">Open</span></div>
+<div class="grid2" style="margin-top:12px"><div>
+<div class="card rec"><div class="l">Recommendation (rules R2026.12-1)</div><div class="v"><span class="chip r-rw">Rework · R1</span></div>
+<p style="margin:6px 0">Component 1213-418-01 is 47.3% of the part's standard price; used in 9 other parts that have demand at plant 8200.</p>
+<div class="sm">BU label: Rework — <span class="ok">✓ agrees</span></div></div>
+<div class="outcomes">
+<a class="card sel" href="#SCR-02" style="text-decoration:none;color:inherit"><div class="l">Rework</div><div class="v">EUR 337,325</div><div class="n">Excess value kept, minus a rework cost that needs a supplier quote</div></a>
+<a class="card" href="#SCR-02-routes" style="text-decoration:none;color:inherit"><div class="l">Sell back to CM</div><div class="v">—</div><div class="n">Not on the CM price list</div></a>
+<a class="card" href="#SCR-02-routes" style="text-decoration:none;color:inherit"><div class="l">Keep for future demand</div><div class="v">EUR 337,325</div><div class="n">Excess value held</div></a>
+<a class="card" href="#SCR-02-routes" style="text-decoration:none;color:inherit"><div class="l">Scrap</div><div class="v">EUR 337,325</div><div class="n">Excess value written off</div></a>
+</div>
+<div class="card facts">
+<div><div class="l">Stock</div>3</div><div><div class="l">Excess value</div>EUR 337,325</div><div><div class="l">Standard price</div>SGD 167,921.01 · EUR 112,456.70</div><div><div class="l">Procurement type</div>F — bought in</div>
+<div><div class="l">Demand 18 months</div>this plant 0 · all plants 0</div><div><div class="l">Last consumption</div>Mar 2025 at 8200</div><div><div class="l">Cross-plant status</div>Pending Change (design)</div><div><div class="l">End-of-life</div>No</div>
+<div><div class="l">KPU</div>EPI</div><div><div class="l">Supplier</div>ICHOR SYSTEMS SINGAPORE PTE LTD</div><div><div class="l">Lead time</div>56 days</div><div><div class="l">Data dates</div>LE 2026-04-30 · master 2026-11-03</div>
+</div>
+<div class="tabs"><a class="on" href="#SCR-02">Rework ✓</a><a href="#SCR-02-routes">Sell back ✕</a><a href="#SCR-02-routes">Keep ✓</a><a href="#SCR-02-routes">Scrap ✕</a></div>
+<ul class="checks">
+<li><span class="ok">✓ Pass</span> Description contains ASSY or INSTL — <span class="sm">Description: INSTL-GP 3HCL/3ETCH/5DEP/2DOP ES</span></li>
+<li><span class="ok">✓ Pass</span> Direct components and the part's standard price are known — <span class="sm">51 direct components; standard price SGD 167,921.01</span></li>
+<li><span class="ok">✓ Pass</span> One component clearly dominates the part's price (at least 40% and 1.4 times the next) — <span class="sm">1213-418-01 is 47.3% of the part's standard price; next 1183-709-01 is 32.3%</span></li>
+<li><span class="ok">✓ Pass</span> Another part uses that component and has demand — <span class="sm">Used directly in 44 other parts; 9 have demand at plant 8200</span></li>
+</ul>
+<h4>BOM explosion, level 2 (direct components) · BOM 2026-11-02</h4>
+<table><tr><th>Component</th><th class="num">Qty</th><th class="num">Price SGD</th><th class="num">Value SGD</th><th class="num">Share of part price</th><th></th></tr>
+<tr class="hl"><td class="mono">1213-418-01</td><td class="num">1</td><td class="num">79,502.74</td><td class="num">79,502.74</td><td class="num">47.3%</td><td><span class="chip r-rw">Significant</span></td></tr>
+<tr><td class="mono">1183-709-01</td><td class="num">9</td><td class="num">6,018.85</td><td class="num">54,169.65</td><td class="num">32.3%</td><td></td></tr>
+<tr><td class="mono">1193-905-01</td><td class="num">1</td><td class="num">7,951.69</td><td class="num">7,951.69</td><td class="num">4.7%</td><td></td></tr>
+<tr><td class="mono">1143-809-11</td><td class="num">4</td><td class="num">1,649.35</td><td class="num">6,597.40</td><td class="num">3.9%</td><td></td></tr>
+<tr><td class="mono">1193-906-01</td><td class="num">1</td><td class="num">5,585.90</td><td class="num">5,585.90</td><td class="num">3.3%</td><td></td></tr>
+<tr><td colspan="6" class="sm">… 5 more of the top 10 · <a href="#SCR-02">Show all 51</a></td></tr></table>
+<h4>Where-used of 1213-418-01 · <span class="chip s-open">With demand (9)</span> <span class="sm">All (44)</span></h4>
+<table><tr><th>Target part</th><th class="num">Demand 18 months (8200)</th><th>Covers our stock of 3</th><th class="num">Share of target price</th><th>Reviewed before</th></tr>
+<tr><td class="mono">1210-801-01</td><td class="num">15</td><td>All 3</td><td class="num">67.4%</td><td>—</td></tr>
+<tr><td class="mono">1210-288-01</td><td class="num">9</td><td>All 3</td><td class="num">67.3%</td><td>—</td></tr>
+<tr><td class="mono">1310-898-01</td><td class="num">50</td><td>All 3</td><td class="num">64.8%</td><td>—</td></tr>
+<tr><td class="mono">1265-550-01</td><td class="num">11</td><td>All 3</td><td class="num">58.8%</td><td>—</td></tr>
+<tr><td class="mono">1223-482-01</td><td class="num">5</td><td>All 3</td><td class="num">58.3%</td><td>—</td></tr>
+<tr><td class="mono">1276-172-01</td><td class="num">4</td><td>All 3</td><td class="num">56.0%</td><td>—</td></tr>
+<tr><td class="mono">1292-992-01</td><td class="num">1</td><td>1 of 3</td><td class="num">54.4%</td><td>—</td></tr>
+<tr><td class="mono">1281-196-01</td><td class="num">6</td><td>All 3</td><td class="num">54.2%</td><td>—</td></tr>
+<tr><td class="mono">1316-789-01</td><td class="num">3</td><td>All 3</td><td class="num">47.5%</td><td>—</td></tr></table>
+<div class="sm">In "All (44)": 1272-083-01 and 1300-337-01 show demand 0, not a target. Demand from supply and demand 2026-05-01.</div>
+</div>
+<div><div class="card decision"><b>Your decision</b>
+<div class="radio"><label>◉ Accept</label><label>○ Change</label><label>○ Reject</label></div>
+<div class="sm">Rework target (targets with demand)</div><div class="field">1265-550-01 ▾</div>
+<div class="sm">Comment (required to change or reject) · 0 / 2000</div><div class="field" style="height:70px">Add a comment</div>
+<a class="btn btn-primary" href="#SCR-02-states">Record decision</a>
+<h4>Decision history</h4><div class="sm">No decisions yet for this part.</div></div></div>
+</div>
+</div>
+<aside class="side">
+<b>Part assistant</b><span class="sm">Answers from the PoC data. The decision is yours.</span>
+<div class="sugg"><span>Which rework targets cover all our stock?</span><span>Why is this component the significant one?</span><span>Which targets were reviewed before?</span><span>Why not Sell back?</span></div>
+<div class="msg q">Why not Sell back?</div>
+<div class="msg a">1240-730-01 is <b>not on the CM price list</b> of 2025-11-04, so Sell back to CM does not apply. The recommendation is <b>Rework (R1)</b>: component 1213-418-01 is 47.3% of the part's standard price, and 9 other parts with demand at plant 8200 use it.<div class="s">Sources: gold_eo.fact_route_check — CM price list 2025-11-04, BOM 2026-11-02, supply and demand 2026-05-01 · <a href="#SCR-02">8200 / 1240-730-01</a></div></div>
+<div class="msg q">Which rework targets cover all our stock?</div>
+<div class="msg a">8 of the 9 targets with demand cover all 3 units: 1210-801-01 (15), 1210-288-01 (9), 1310-898-01 (50), 1265-550-01 (11), 1223-482-01 (5), 1276-172-01 (4), 1281-196-01 (6), 1316-789-01 (3). 1292-992-01 covers 1 of 3.<div class="s">Sources: gold_eo.fact_rework_target — supply and demand 2026-05-01, BOM 2026-11-02</div><a class="btn btn-ghost" href="#SCR-02">Use as comment</a></div>
+<div class="field">Ask a question</div><a class="btn btn-primary" href="#SCR-02">Ask</a>
+</aside>
+</div></div></div>
+
+<div id="SCR-02-1300" style="margin-top:20px">
+<div class="scrhead"><h2>SCR-02 Part review — 8200 | 1300-337-01, Rework view (A.4 worked example 2)</h2><p>Targets that engineers already paired with the part are ranked first and marked "Reviewed before" (A.3 R1 step 4). Stock 7, excess EUR 676,411, standard price SGD 144,308.19 · EUR 96,643.19.</p></div>
+<div class="wrap"><div class="frame"><div class="body"><div class="main">
+<div class="card rec"><span class="chip r-rw">Rework · R1</span> Component 1213-418-01 is 55.1% of the part's standard price; used in 9 other parts that have demand at plant 8200. <span class="sm">BU label: Rework — ✓ agrees</span></div>
+<ul class="checks" style="margin-top:10px"><li><span class="ok">✓ Pass</span> One component clearly dominates the part's price (at least 40% and 1.4 times the next) — <span class="sm">1213-418-01 is 55.1% of the part's standard price; next 1183-709-01 is 20.9%</span></li></ul>
+<table><tr><th>Target part</th><th class="num">Demand 18 months (8200)</th><th>Covers our stock of 7</th><th class="num">Share of target price</th><th>Reviewed before</th></tr>
+<tr class="hl"><td class="mono">1210-288-01</td><td class="num">9</td><td>All 7</td><td class="num">67.3%</td><td><span class="chip s-ok">✓ Reviewed before</span></td></tr>
+<tr class="hl"><td class="mono">1265-550-01</td><td class="num">11</td><td>All 7</td><td class="num">58.8%</td><td><span class="chip s-ok">✓ Reviewed before</span></td></tr>
+<tr class="hl"><td class="mono">1223-482-01</td><td class="num">5</td><td>5 of 7</td><td class="num">58.3%</td><td><span class="chip s-ok">✓ Reviewed before</span></td></tr>
+<tr class="hl"><td class="mono">1281-196-01</td><td class="num">6</td><td>6 of 7</td><td class="num">54.2%</td><td><span class="chip s-ok">✓ Reviewed before</span></td></tr>
+<tr class="hl"><td class="mono">1316-789-01</td><td class="num">3</td><td>3 of 7</td><td class="num">47.5%</td><td><span class="chip s-ok">✓ Reviewed before</span></td></tr>
+<tr><td class="mono">1210-801-01</td><td class="num">15</td><td>All 7</td><td class="num">67.4%</td><td>—</td></tr>
+<tr><td class="mono">1310-898-01</td><td class="num">50</td><td>All 7</td><td class="num">64.8%</td><td>—</td></tr>
+<tr><td class="mono">1276-172-01</td><td class="num">4</td><td>4 of 7</td><td class="num">56.0%</td><td>—</td></tr>
+<tr><td class="mono">1292-992-01</td><td class="num">1</td><td>1 of 7</td><td class="num">54.4%</td><td>—</td></tr></table>
+<div class="sm">Rework list: 2026-04-22 · supply and demand 2026-05-01 · BOM 2026-11-02</div>
+</div><aside class="side"><b>Part assistant</b>
+<div class="msg q">Which rework targets cover all our stock?</div>
+<div class="msg a">4 targets cover all 7 units: <b>1210-288-01</b> (demand 9, reviewed before), <b>1265-550-01</b> (11, reviewed before), 1210-801-01 (15) and 1310-898-01 (50). Partly: 1281-196-01 6 of 7, 1223-482-01 5 of 7, 1276-172-01 4 of 7, 1316-789-01 3 of 7, 1292-992-01 1 of 7.<div class="s">Sources: gold_eo.fact_rework_target — supply and demand 2026-05-01, rework list 2026-04-22</div></div>
+<div class="msg q">What should I do?</div>
+<div class="msg a">The rules recommend <b>Rework (R1)</b> because 1213-418-01 is 55.1% of the part's price and 9 parts with demand use it. The decision is yours: record it in the decision panel.<div class="s">Sources: gold_eo.fact_recommendation — rules R2026.12-1</div></div>
+</aside></div></div></div></div>
+
+<div id="SCR-02-routes" class="state">
+<div><b>Sell back view — not on the list (1240-730-01)</b><div class="frame"><div class="main">
+<ul class="checks"><li><span class="fail">✕ Fail</span> The part is on the CM price list — <span class="sm">Not on the CM price list of 2025-11-04</span></li></ul>
+<div class="empty">Not on the CM price list. The ME or buyer can still ask the CM.</div></div></div></div>
+<div><b>Sell back view — on the list, user without price access (8200 | 1193-264-01)</b><div class="frame"><div class="main">
+<ul class="checks"><li><span class="ok">✓ Pass</span> The part is on the CM price list — <span class="sm">1 row(s) on the CM price list of 2025-11-04</span></li></ul>
+<table><tr><th>CM</th><th>Product</th><th class="num">Unit price 2025</th><th class="num">Estimated recovery</th></tr><tr><td>—</td><td>—</td><td class="num">Restricted</td><td class="num">Restricted</td></tr></table>
+<div class="sm">Prices are visible to the Procurement group only (BR-09). Currency not stated in the CM price list.</div></div></div></div>
+<div><b>Keep view — 1300-337-01, 24 months, MB51 extract 2026-05-25</b><div class="frame"><div class="main">
+<ul class="checks"><li><span class="ok">✓ Pass</span> Consumed in the 24 months May 2024 to April 2026 at this plant — <span class="sm">Last consumed Jan 2025 at plant 8200</span></li><li><span class="ok">✓ Pass</span> Not end-of-life in Teamcenter</li></ul>
+<div class="sm">12 months · <b>24 months</b></div>
+<table><tr><th>Month</th><th class="num">This plant 8200</th><th class="num">Other plants</th></tr><tr><td>Aug 2024</td><td class="num">3</td><td class="num">0</td></tr><tr><td>Jan 2025</td><td class="num">8</td><td class="num">0</td></tr><tr><td><b>Total</b></td><td class="num"><b>11</b></td><td class="num"><b>0</b></td></tr></table>
+<div class="sm">Demand 18 months: 0 here, 0 all plants · Months of stock at the recent rate: no consumption in the last 12 months</div></div></div></div>
+<div><b>Scrap view — 2900 | MC106S10200</b><div class="frame"><div class="main">
+<ul class="checks"><li><span class="ok">✓ Pass</span> No other route applies — <span class="sm">Rework, Sell back and Keep do not apply</span></li></ul>
+<table><tr><th>Request</th><th>Plant</th><th>Created</th><th class="num">Qty</th><th>Status</th><th class="num">Request value EUR</th></tr><tr><td class="mono">GSN0002709</td><td>2900</td><td>2026-05-13</td><td class="num">52</td><td><span class="chip s-warn">Pending</span></td><td class="num">1,821,729</td></tr></table>
+<div class="sm">Written off: EUR 1,001,951 · scrap history 2026-05-25</div></div></div></div>
+</div>
+
+<div id="SCR-02-states" class="state">
+<div><b>Success — after Record decision</b><div class="frame"><div class="main"><span class="toast">Decision recorded</span><h4>Decision history</h4><ul class="hist"><li><b>Accepted · Rework</b> into 1265-550-01 — "Rework into 1265-550-01, demand 11" · EO-000001 · today</li></ul></div></div></div>
+<div><b>Error — Lakebase unavailable</b><div class="frame"><div class="main"><div class="err">Decisions cannot be saved right now. Try again in a minute.</div><div class="sm">Your choice and comment are kept.</div></div></div></div>
+<div><b>Change without comment</b><div class="frame"><div class="main"><div class="radio"><label>○ Accept</label><label>◉ Change</label><label>○ Reject</label></div><div class="field">Sell back to vendor ▾</div><div class="field" style="border-color:var(--asm-err)">Add a comment</div><div class="fail sm">A comment is required when you change or reject the recommendation</div></div></div></div>
+<div><b>Assistant unavailable</b><div class="frame"><div class="main"><div class="err" style="background:var(--asm-warn-tint);color:var(--asm-warn-text);border-color:var(--asm-warn)">Assistant is unavailable. The rest of the app works as usual.</div></div></div></div>
+</div>
+</section>
+
+<!-- ============ SCR-03 ============ -->
+<section class="scr" id="SCR-03">
+<div class="scrhead"><h2>SCR-03 Review progress</h2>
+<p><b>User:</b> IC · <b>Primary job:</b> see how far the review is and where recommendation, ME and BU label differ · <b>Archetype:</b> overview</p>
+<p><b>User stories:</b> A.2 progress view, A.7 BU agreement, A.8 Progress, B.5 population questions · <b>Features:</b> v2/F-05 (API-06), v2/F-10, v3/F-09</p></div>
+<div class="note">Start state: no decisions recorded yet. Rows in "Recommendation differs from BU label" open SCR-02.</div>
+<div class="wrap"><div class="frame">
+<div class="appbar"><span class="brand">Risk inventory disposition</span><nav><a href="#SCR-01">Worklist</a><a class="on" href="#SCR-03">Progress</a></nav><span class="user">IC</span></div>
+<div class="body"><div class="main">
+<div class="title"><h3>Review progress</h3><span class="sel-box">All plants ▾</span></div>
+<div class="src">LE report 2026-04-30 · decisions as of now</div>
+<div class="kpis" style="grid-template-columns:1.4fr repeat(5,1fr)">
+<div class="card"><div class="l">Reviewed</div><div class="v">0 of 963</div><div class="prog"><i style="width:0%"></i></div><div class="n">No parts reviewed yet.</div></div>
+<div class="card"><div class="l">Open</div><div class="v">963</div></div>
+<div class="card"><div class="l">Accepted</div><div class="v">0</div></div>
+<div class="card"><div class="l">Changed</div><div class="v">0</div></div>
+<div class="card"><div class="l">Rejected</div><div class="v">0</div></div>
+<div class="card"><div class="l">Agreement with BU label</div><div class="v">282 of 610</div><div class="n">46.2% · 8200: 146 of 433 · 2900: 136 of 177</div></div>
+</div>
+<div class="grid2"><div>
+<h4>Recommendation differs from BU label (328 parts)</h4>
+<table><tr><th>Plant</th><th>Part</th><th>Description</th><th class="num">Excess value EUR</th><th>Recommended</th><th>BU label</th><th>Status</th></tr>
+<tr><td>8200</td><td class="mono"><a href="#SCR-02">1089-829-06</a></td><td>ASSY-EMERALD G0 V6.0</td><td class="num">1,004,814</td><td><span class="chip r-sc">Scrap</span></td><td>Opportunity for Future Demand</td><td><span class="chip s-open">Open</span></td></tr>
+<tr><td>8200</td><td class="mono"><a href="#SCR-02">1239-158-01</a></td><td>HEATER- ALN330 ESC GEN2 IMPVT4 ASSY</td><td class="num">594,146</td><td><span class="chip r-sc">Scrap</span></td><td>Sell to CM</td><td><span class="chip s-open">Open</span></td></tr>
+<tr><td>8200</td><td class="mono"><a href="#SCR-02">1253-174-01</a></td><td>ASSY-REFLECTOR UPPER ESA</td><td class="num">462,060</td><td><span class="chip r-rw">Rework</span></td><td>Opportunity for Future Demand</td><td><span class="chip s-open">Open</span></td></tr>
+<tr><td colspan="7" class="sm">… 325 more, by excess value (top 50 shown)</td></tr></table>
+</div><div>
+<h4>Excess value by route</h4>
+<table><tr><th>Route</th><th class="num">Parts</th><th class="num">EUR</th><th class="num">Reviewed</th></tr>
+<tr><td><span class="chip r-rw">Rework</span></td><td class="num">16</td><td class="num">1,877,786</td><td class="num">0</td></tr>
+<tr><td><span class="chip r-sb">Sell back to CM</span></td><td class="num">30</td><td class="num">1,371,405</td><td class="num">0</td></tr>
+<tr><td><span class="chip r-kp">Keep</span></td><td class="num">369</td><td class="num">15,832,114</td><td class="num">0</td></tr>
+<tr><td><span class="chip r-sc">Scrap</span></td><td class="num">548</td><td class="num">24,375,442</td><td class="num">0</td></tr></table>
+<h4>ME decision differs</h4><div class="card facts" style="grid-template-columns:1fr 1fr"><div><div class="l">from recommendation</div>0</div><div><div class="l">from BU label</div>0</div></div>
+</div></div>
+</div>
+<aside class="side"><b>Part assistant</b><span class="sm">Ask about the parts in scope.</span>
+<div class="msg q">Which parts disagree with the BU label?</div>
+<div class="msg a"><b>328</b> of the 610 parts with a BU label disagree with the recommendation. Largest by excess value:
+<table style="margin-top:6px"><tr><th>Part</th><th>BU label</th><th>Recommended</th><th class="num">EUR</th></tr><tr><td class="mono">1089-829-06</td><td>Opportunity for Future Demand</td><td>Scrap</td><td class="num">1,004,814</td></tr><tr><td class="mono">1239-158-01</td><td>Sell to CM</td><td>Scrap</td><td class="num">594,146</td></tr><tr><td class="mono">1253-174-01</td><td>Opportunity for Future Demand</td><td>Rework</td><td class="num">462,060</td></tr></table>
+<div class="s">Sources: gold_eo.fact_worklist — LE report 2026-04-30</div></div>
+<div class="field">Ask a question</div></aside>
+</div></div></div>
+</section>
+<p class="sm">End of wireframe · Draft · reviewers confirm the design in the pull request (TSD §16 decisions marked "assumed — confirm").</p>
+</div>
+</body>
+</html>
