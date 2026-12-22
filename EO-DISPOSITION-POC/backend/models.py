@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class Me(BaseModel):
@@ -146,3 +146,126 @@ class PartResponse(BaseModel):
     outcomes: list[Outcome]
     checks: list[Check]
     sources: list[SourceDate]
+
+
+class ComponentRow(BaseModel):
+    """API-05: one direct component. Without a price it has no value, share and rank."""
+
+    component_id: str
+    component_qty: float
+    component_price_local: float | None
+    component_value_local: float | None
+    price_share: float | None
+    has_price: bool
+    share_rank: int | None
+    is_significant: bool
+
+
+class TargetRow(BaseModel):
+    """API-05: another part that uses the significant component. Without demand it has no rank."""
+
+    target_id: str
+    target_desc: str | None
+    target_demand_18m: float
+    has_demand: bool
+    covered_units: float
+    covers_stock_all: bool
+    target_share: float | None
+    reviewed_before: bool
+    target_rank: int | None
+
+
+class ReworkEvidence(BaseModel):
+    """API-05, REWORK. The totals count all rows, also those that are not in the lists."""
+
+    significant_component_id: str | None
+    significant_share: float | None  # 1.0 is 100%; can be above it.
+    part_price_local: float | None
+    currency: str | None
+    stock_qty: float
+    components_total: int
+    components: list[ComponentRow]
+    targets_total: int
+    targets_with_demand: int
+    targets: list[TargetRow]
+    share_above_100: bool
+
+
+class PriceRow(BaseModel):
+    """API-05: one row of the CM price list. The fields with a default are absent for a user
+    without price rights."""
+
+    cm_row_no: int
+    cm_name: str | None
+    lead_time_days: float | None
+    is_lowest_price: bool | None = None
+    unit_price: float | None = None  # None: the list has no usable price.
+
+
+class SellBackEvidence(BaseModel):
+    """API-05, SELL_BACK_CM. estimated_recovery is absent without price rights or usable price."""
+
+    # The text of a validation error reaches the log, and its input can hold a price.
+    model_config = ConfigDict(hide_input_in_errors=True)
+
+    on_list: bool
+    price_hidden: bool
+    currency_note: str
+    stock_qty: float
+    rows: list[PriceRow]
+    estimated_recovery: float | None = None
+
+
+class MovementMonth(BaseModel):
+    """API-05: the quantity issued in one month, as YYYY-MM-01."""
+
+    month: str
+    this_plant_qty: float
+    other_plants_qty: float
+
+
+class MovementTotals(BaseModel):
+    """API-05: the quantity issued in the whole window."""
+
+    this_plant: float
+    other_plants: float
+
+
+class KeepEvidence(BaseModel):
+    """API-05, KEEP_FUTURE_DEMAND. months is empty when the part has no goods-movement extract."""
+
+    has_extract: bool
+    window_months: int
+    months: list[MovementMonth]
+    totals: MovementTotals
+    last_consumption_month: str | None
+    demand_18m_plant: float
+    demand_18m_global: float
+    months_of_cover: float | None
+    consumption_12m: float | None
+
+
+class ScrapRequest(BaseModel):
+    """API-05: one earlier scrap request. posting_date is null when it was not posted."""
+
+    # The source can hold the request and plant numbers as numbers.
+    model_config = ConfigDict(coerce_numbers_to_str=True)
+
+    request_id: str
+    request_plant: str
+    created_date: str
+    posting_date: str | None
+    quantity: float
+    status: str
+    request_total_eur: float
+
+
+class ScrapEvidence(BaseModel):
+    """API-05, SCRAP."""
+
+    requests: list[ScrapRequest]
+    writeoff_eur: float
+    note: str
+
+
+Evidence = ReworkEvidence | SellBackEvidence | KeepEvidence | ScrapEvidence
