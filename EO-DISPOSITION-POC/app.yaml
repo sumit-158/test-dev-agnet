@@ -1,0 +1,25 @@
+command: ["uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+env:
+  - name: CATALOG
+    value: sandbox_others
+  - name: SCHEMA_POC
+    value: eo_disposition_poc
+  - name: SCHEMA_SILVER
+    value: eo_disposition_silver
+  - name: SCHEMA_GOLD
+    value: eo_disposition_gold
+  # The SQL warehouse resource of the app.
+  - name: WAREHOUSE_ID
+    valueFrom: sql-warehouse
+  - name: ME_GROUP
+    value: eo_poc_me
+  - name: IC_GROUP
+    value: eo_poc_ic
+  - name: PRICE_VIEWER_GROUP
+    value: eo_poc_price_viewers
+  - name: DISPLAY_TIMEZONE
+    value: Asia/Singapore
+  # Quoted: without quotes YAML reads a date, not a text.
+  - name: MB51_WINDOW_END
+    value: "2026-05-01"
