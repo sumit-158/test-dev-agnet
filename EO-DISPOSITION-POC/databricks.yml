@@ -33,3 +33,16 @@ variables:
 targets:
   dev:
     default: true
+    sync:
+      # The built frontend in backend/static is not in git, so it is included by name.
+      include:
+        - backend/**
+        - app.yaml
+        - requirements.txt
+      # Only what runs is uploaded. pipelines/ stays in the upload because the job runs its notebooks.
+      exclude:
+        # Sources and node_modules: the build output is in backend/static.
+        - frontend/**
+        - plan/**
+        - tests/**
+        - "**/__pycache__/**"
