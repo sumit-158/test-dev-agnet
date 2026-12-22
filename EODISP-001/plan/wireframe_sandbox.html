@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Risk inventory disposition</title>
+<style>
+:root{
+  --asm-ink:#1A1F36; --asm-navy:#003B5C; --asm-blue:#0E5CAD; --asm-cyan:#00B4D8; --asm-mist:#E6EEF5;
+  --asm-paper:#F7F9FC; --asm-line:#D7DEE8; --asm-muted:#6B7280; --asm-ok:#10B981; --asm-warn:#F59E0B; --asm-err:#EF4444;
+  --asm-ok-text:#047857; --asm-ok-tint:#ECFDF5; --asm-warn-text:#B45309; --asm-warn-tint:#FFFBEB; --asm-err-text:#B91C1C; --asm-err-tint:#FEF2F2;
+  --asm-white:#FFFFFF; --asm-blue-tint:#E3EEFA; --asm-cyan-tint:#E0F7FB; --asm-cyan-text:#0E6A80;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:#E9EDF3}
+body{color:var(--asm-ink);font:14px/1.45 Inter,system-ui,sans-serif}
+.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.app{width:1440px;min-height:900px;margin:0 auto;background:var(--asm-paper);display:flex;flex-direction:column}
+.appbar{height:56px;background:var(--asm-navy);color:var(--asm-white);display:flex;align-items:center;gap:24px;padding:0 24px;flex:none}
+.appbar .brand{font-weight:600;font-size:16px;display:flex;gap:10px;align-items:center}
+.appbar .logo{font-weight:700;letter-spacing:.06em;border:1.5px solid var(--asm-white);border-radius:4px;padding:0 5px;font-size:12px}
+.appbar nav button{background:none;border:0;color:var(--asm-white);font:inherit;padding:17px 4px;margin-right:16px;opacity:.75;cursor:pointer;border-bottom:3px solid transparent}
+.appbar nav button.on{opacity:1;border-bottom-color:var(--asm-cyan)}
+.appbar .user{margin-left:auto;font-size:13px;opacity:.85}
+.body{display:flex;flex:1;min-height:0}
+.main{flex:1;padding:20px 24px;min-width:0}
+.side{width:380px;border-left:1px solid var(--asm-line);background:var(--asm-white);padding:16px;display:flex;flex-direction:column;gap:10px;flex:none}
+.screen{display:none}
+.screen.on{display:flex;flex:1}
+.title{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.title h1{margin:0;font-size:24px;font-weight:600}
+.sub{color:var(--asm-muted);font-size:13px}
+.src{color:var(--asm-muted);font-size:12px;margin:4px 0 16px}
+.kpis{display:grid;grid-template-columns:1.3fr repeat(4,1fr) .9fr;gap:12px;margin-bottom:12px}
+.card{background:var(--asm-white);border:1px solid var(--asm-line);border-radius:12px;padding:12px 14px;box-shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.10)}
+.card .l{color:var(--asm-muted);font-size:12px}
+.card .v{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+.card .n{font-size:12px;color:var(--asm-muted)}
+button.card{font:inherit;text-align:left;cursor:pointer;color:inherit}
+.card.sel{outline:3px solid var(--asm-blue)}
+.chart{display:grid;grid-template-columns:170px 1fr 110px;gap:6px 10px;align-items:center;font-size:13px}
+.chart .row{display:contents;cursor:pointer}
+.bar{height:14px;background:var(--asm-cyan);border-radius:3px}
+.bar.dim{opacity:.35}
+.filters{display:flex;gap:8px;align-items:center;margin:14px 0 10px}
+select,input,textarea{font:inherit;border:1px solid var(--asm-line);border-radius:8px;background:var(--asm-white);padding:7px 10px;color:var(--asm-ink)}
+input.search{flex:1;max-width:360px}
+:focus-visible{outline:3px solid var(--asm-blue);outline-offset:1px}
+table{border-collapse:collapse;width:100%;background:var(--asm-white);border:1px solid var(--asm-line);border-radius:12px;overflow:hidden}
+th{background:var(--asm-paper);text-align:left;font-weight:600;font-size:12px;color:var(--asm-muted);padding:8px 10px;border-bottom:1px solid var(--asm-line)}
+th.sort{cursor:pointer}
+td{padding:8px 10px;border-bottom:1px solid var(--asm-line);vertical-align:top}
+tbody tr.link{cursor:pointer}
+tbody tr.link:hover td{background:var(--asm-mist)}
+tr.hl td{background:var(--asm-mist)}
+.chip{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:500;white-space:nowrap}
+.r-REWORK{background:var(--asm-blue-tint);color:var(--asm-blue)} .r-SELL_BACK_CM{background:var(--asm-cyan-tint);color:var(--asm-cyan-text)}
+.r-KEEP_FUTURE_DEMAND{background:var(--asm-ok-tint);color:var(--asm-ok-text)} .r-SCRAP{background:var(--asm-err-tint);color:var(--asm-err-text)}
+.s-OPEN{background:var(--asm-mist)} .s-ACCEPTED{background:var(--asm-ok-tint);color:var(--asm-ok-text)}
+.s-CHANGED{background:var(--asm-warn-tint);color:var(--asm-warn-text)} .s-REJECTED{background:var(--asm-err-tint);color:var(--asm-err-text)}
+.s-warn{background:var(--asm-warn-tint);color:var(--asm-warn-text)}
+.poss span{display:inline-block;width:24px;text-align:center;border:1px solid var(--asm-line);border-radius:4px;margin-right:2px;font-size:11px;color:var(--asm-muted)}
+.poss span.y{background:var(--asm-blue);color:var(--asm-white);border-color:var(--asm-blue)}
+.btn{font:inherit;border-radius:8px;padding:8px 14px;font-weight:500;border:1px solid var(--asm-blue);cursor:pointer;min-height:36px}
+.btn-primary{background:var(--asm-blue);color:var(--asm-white)} .btn-primary:hover{background:var(--asm-navy)}
+.btn-outline{background:var(--asm-white);color:var(--asm-blue)}
+.btn-ghost{border-color:transparent;color:var(--asm-blue);background:transparent;padding:4px 6px;min-height:0}
+.grid2{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-top:12px}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 16px}
+.facts .l{color:var(--asm-muted);font-size:12px}
+.outcomes{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:12px 0}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--asm-line);margin:16px 0 10px}
+.tabs button{background:none;border:0;font:inherit;padding:8px 14px;color:var(--asm-muted);cursor:pointer;border-bottom:3px solid transparent}
+.tabs button.on{color:var(--asm-blue);border-bottom-color:var(--asm-blue);font-weight:600}
+.checks{padding:0;margin:0 0 12px}
+.checks li{list-style:none;margin:4px 0}
+.ok{color:var(--asm-ok-text)} .fail{color:var(--asm-err-text)} .nr{color:var(--asm-muted)}
+.rec{border-left:4px solid var(--asm-blue)}
+.decision{position:sticky;top:12px;border:2px solid var(--asm-blue)}
+.radio{display:flex;gap:16px;margin:8px 0}
+.radio label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.fld{display:flex;flex-direction:column;gap:4px;margin:8px 0}
+.fld label{font-size:12px;color:var(--asm-muted)}
+.hist{padding-left:16px}
+.hist li{margin:6px 0;font-size:13px}
+.msgs{display:flex;flex-direction:column;gap:8px;overflow-y:auto;max-height:560px}
+.msg{border-radius:10px;padding:8px 10px;font-size:13px}
+.msg.q{background:var(--asm-mist);align-self:flex-end;max-width:85%}
+.msg.a{background:var(--asm-paper);border:1px solid var(--asm-line)}
+.msg .s{color:var(--asm-muted);font-size:11px;margin-top:6px}
+.msg table{font-size:12px;margin-top:6px}
+.sugg button{border:1px solid var(--asm-line);border-radius:999px;padding:4px 10px;margin:3px 3px 0 0;font:inherit;font-size:12px;color:var(--asm-blue);background:var(--asm-white);cursor:pointer;text-align:left}
+.ask{display:flex;gap:6px}
+.ask input{flex:1}
+.toast{position:fixed;top:72px;left:50%;transform:translateX(-50%);background:var(--asm-ok-tint);color:var(--asm-ok-text);border:1px solid var(--asm-ok);border-radius:8px;padding:8px 14px;display:none;z-index:5}
+.empty{text-align:center;padding:36px;color:var(--asm-muted)}
+.err{color:var(--asm-err-text);font-size:12px}
+.sm{font-size:12px;color:var(--asm-muted)}
+.prog{height:10px;border-radius:5px;background:var(--asm-mist);overflow:hidden;margin-top:4px}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--asm-blue),var(--asm-cyan))}
+h3{margin:14px 0 6px;font-size:15px}
+.crumb button{background:none;border:0;color:var(--asm-blue);cursor:pointer;font:inherit;padding:0}
+.switch button{font:inherit;font-size:12px;border:1px solid var(--asm-line);background:var(--asm-white);border-radius:999px;padding:2px 10px;cursor:pointer;margin-left:4px}
+.switch button.on{background:var(--asm-ink);color:var(--asm-white);border-color:var(--asm-ink)}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="appbar"><span class="brand"><span class="logo">ASM</span>Risk inventory disposition</span>
+<nav><button id="nav-SCR-01" data-go="SCR-01">Worklist</button><button id="nav-SCR-03" data-go="SCR-03">Progress</button></nav>
+<span class="user">Signed in · plant 8200</span></header>
+<div class="toast" id="toast">Decision recorded</div>
+
+<!-- Worklist -->
+<div class="screen body" data-screen="SCR-01" id="SCR-01">
+<main class="main">
+<div class="title"><h1>Risk inventory worklist</h1><span class="sub">April 2026 LE report · plants 8200 and 2900 · excess value EUR 10,000 or more</span></div>
+<div class="src">Data dates: LE report 2026-04-30 · supply and demand 2026-05-01 · BOM 2026-11-02 · material master 2026-11-03 · CM price list 2025-11-04 · Teamcenter, scrap, MB51 2026-05-25</div>
+<div class="kpis" id="wl-kpis"></div>
+<div class="card"><div class="l" style="margin-bottom:6px">Excess value by recommended route (EUR)</div><div class="chart" id="wl-chart"></div></div>
+<div class="filters">
+<select id="f-plant" aria-label="Plant"><option value="">All plants</option><option>8200</option><option>2900</option></select>
+<select id="f-route" aria-label="Route"><option value="">All routes</option><option value="REWORK">Rework</option><option value="SELL_BACK_CM">Sell back to CM</option><option value="KEEP_FUTURE_DEMAND">Keep for future demand</option><option value="SCRAP">Scrap</option></select>
+<select id="f-status" aria-label="Status"><option value="">All statuses</option><option value="OPEN">Open</option><option value="ACCEPTED">Accepted</option><option value="CHANGED">Changed</option><option value="REJECTED">Rejected</option></select>
+<input class="search" id="f-q" placeholder="Search part or description" aria-label="Search">
+<span class="sm" id="wl-count"></span></div>
+<div id="wl-table"></div>
+</main>
+<aside class="side" data-panel="pop"></aside>
+</div>
+
+<!-- Part review -->
+<div class="screen body" data-screen="SCR-02" id="SCR-02">
+<main class="main" id="pr-main"></main>
+<aside class="side" data-panel="part"></aside>
+</div>
+
+<!-- Progress -->
+<div class="screen body" data-screen="SCR-03" id="SCR-03">
+<main class="main">
+<div class="title"><h1>Review progress</h1><select id="p-plant" aria-label="Plant"><option value="">All plants</option><option>8200</option><option>2900</option></select></div>
+<div class="src">LE report 2026-04-30 · decisions as of now</div>
+<div id="p-body"></div>
+</main>
+<aside class="side" data-panel="pop"></aside>
+</div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var LBL={REWORK:"Rework",SELL_BACK_CM:"Sell back to CM",KEEP_FUTURE_DEMAND:"Keep for future demand",SCRAP:"Scrap",SELL_BACK_VENDOR:"Sell back to vendor"};
+var SHORT={REWORK:"RW",SELL_BACK_CM:"SB",KEEP_FUTURE_DEMAND:"KP",SCRAP:"SC"};
+var RULE={REWORK:"R1",SELL_BACK_CM:"R2",KEEP_FUTURE_DEMAND:"R3",SCRAP:"R4"};
+var TOT={parts:963,ev:43456747,route:{REWORK:[16,1877786],SELL_BACK_CM:[30,1371405],KEEP_FUTURE_DEMAND:[369,15832114],SCRAP:[548,24375442]},labelled:610,agree:282,differs:328};
+var BUR={"Opportunity for Future Demand":"KEEP_FUTURE_DEMAND","Rework":"REWORK","Sell to CM":"SELL_BACK_CM","Sell to Vendor":"SELL_BACK_VENDOR","Proposed to Scrap":"SCRAP"};
+function P(o){return o;}
+var PARTS=[
+P({plant:"8200",m:"1089-829-06",d:"ASSY-EMERALD G0 V6.0",stock:3,ev:1004814,route:"SCRAP",bu:"Opportunity for Future Demand",xps:"Supersession (design)",kpu:"TP-ML",sup:"ULTRA CLEAN ASIA PACIFIC PTE LTD",lc:"Jul 2023",f:{asm:1,priced:1,dom:0,tg:0,cm:0,cons:0,eol:0},domTxt:"1156-095-01 is 6.1% of the part's standard price; next is 4.5%",reason:"No other route applies: no dominant component; not on the CM price list; not consumed in May 2024 to April 2026 at this plant."}),
+P({plant:"2900",m:"MC106S10200",d:"MC106S10200",stock:52,ev:1001951,route:"SCRAP",bu:"Proposed to Scrap",xps:"Released - HVM (x & plnt)",kpu:"SC",sup:"ALEX-SISTEMI S.P.A",lc:null,f:{asm:0,cm:0,cons:0,eol:0},reason:"No other route applies: not an assembly; not on the CM price list; not consumed in May 2024 to April 2026 at this plant.",scrap:[["GSN0002709","2900","2026-05-13",52,"Pending","1,821,729"]]}),
+P({plant:"2900",m:"MC106S10100",d:"MC106S10100",stock:52,ev:819778,route:"SCRAP",bu:"Proposed to Scrap",xps:"Released - HVM (x & plnt)",kpu:"SC",sup:"ALEX-SISTEMI S.P.A",lc:null,f:{asm:0,cm:0,cons:0,eol:0},reason:"No other route applies: not an assembly; not on the CM price list; not consumed in May 2024 to April 2026 at this plant.",scrap:[["GSN0002709","2900","2026-05-13",52,"Pending","1,821,729"]]}),
+P({plant:"8200",m:"1300-337-01",d:"INSTL-GP 2HCL/3ETCH/1DEP/2DOP",stock:7,ev:676411,route:"REWORK",bu:"Rework",xps:"Eval (design)",kpu:"EPI",sup:"ICHOR SYSTEMS SINGAPORE PTE LTD",lc:"Jan 2025",price:"SGD 144,308.19 · EUR 96,643.19",proc:"F — bought in",lead:"56 days",f:{asm:1,priced:1,dom:1,tg:1,cm:0,cons:1,eol:0},
+ nComp:47,partPrice:"SGD 144,308.19",domTxt:"1213-418-01 is 55.1% of the part's standard price; next 1183-709-01 is 20.9%",wu:"Used directly in 44 other parts; 9 have demand at plant 8200",
+ reason:"Component 1213-418-01 is 55.1% of the part's standard price; used in 9 other parts that have demand at plant 8200.",
+ comps:[["1213-418-01",1,"79,502.74","79,502.74","55.1%",1],["1183-709-01",5,"6,018.85","30,094.25","20.9%",0],["1143-809-11",4,"1,649.35","6,597.40","4.6%",0],["1193-906-01",1,"5,585.90","5,585.90","3.9%",0],["1143-809-03",1,"2,267.86","2,267.86","1.6%",0]],
+ targets:[["1210-288-01",9,"All 7","67.3%",1],["1265-550-01",11,"All 7","58.8%",1],["1223-482-01",5,"5 of 7","58.3%",1],["1281-196-01",6,"6 of 7","54.2%",1],["1316-789-01",3,"3 of 7","47.5%",1],["1210-801-01",15,"All 7","67.4%",0],["1310-898-01",50,"All 7","64.8%",0],["1276-172-01",4,"4 of 7","56.0%",0],["1292-992-01",1,"1 of 7","54.4%",0]],
+ noDemand:["1240-730-01","1272-083-01"],mb51:[["Aug 2024",3,0],["Jan 2025",8,0]]}),
+P({plant:"8200",m:"1199-933-01",d:"ASSY-DUAL HIG P3000 VC G1 V2",stock:6,ev:638082,route:"KEEP_FUTURE_DEMAND",bu:"Opportunity for Future Demand",xps:"Released - HVM (x & plnt)",kpu:"TP-MX",sup:"ULTRA CLEAN TECHNOLOGY (MALAYSIA)",lc:"Jul 2025",f:{asm:1,priced:1,dom:0,tg:0,cm:0,cons:1,eol:0},domTxt:"1077-220-01 is 36.6% of the part's standard price; next is 10.8%",reason:"Last consumed in Jul 2025 at plant 8200, within May 2024 to April 2026; not end-of-life in Teamcenter."}),
+P({plant:"8200",m:"1239-158-01",d:"HEATER- ALN330 ESC GEN2 IMPVT4 ASSY",stock:20,ev:594146,route:"SCRAP",bu:"Sell to CM",xps:"Eval (design)",kpu:"TP-ML",sup:"MiCo Ceramics Ltd.",lc:"Sep 2022",f:{asm:1,priced:1,dom:0,tg:0,cm:0,cons:0,eol:0},domTxt:"1215-530-01 is 0.0% of the part's standard price; next is 0.0%",reason:"No other route applies: no dominant component; not on the CM price list; not consumed in May 2024 to April 2026 at this plant.",mb51:[["Jul 2024",0,1]]}),
+P({plant:"8200",m:"1249-417-01",d:"KIT-XP8-300/QCM PEALD GENERIC",stock:2,ev:559854,route:"SCRAP",bu:"Pending Review",xps:"Eval (design)",kpu:"PEALD",sup:"PLEXUS MANUFACTURING SDN BHD",lc:"Dec 2023",f:{asm:0,cm:0,cons:0,eol:0},reason:"No other route applies: not an assembly; not on the CM price list; not consumed in May 2024 to April 2026 at this plant."}),
+P({plant:"8200",m:"1253-174-01",d:"ASSY-REFLECTOR UPPER ESA",stock:18,ev:462060,route:"REWORK",bu:"Opportunity for Future Demand",xps:"Released - HVM (x & plnt)",kpu:"EPI",sup:"TS Industries LLC",lc:"Mar 2026",f:{asm:1,priced:1,dom:1,tg:1,cm:0,cons:1,eol:0},domTxt:"1223-854-01 is 52.0% of the part's standard price; next is 21.7%",wu:"1 other part with demand at plant 8200 uses it",reason:"Component 1223-854-01 is 52.0% of the part's standard price; used in 1 other parts that have demand at plant 8200."}),
+P({plant:"8200",m:"1255-146-01",d:"QTZ PEDESTAL ATM-HT",stock:33,ev:453980,route:"KEEP_FUTURE_DEMAND",bu:"Opportunity for Future Demand",xps:"Released - HVM (x & plnt)",kpu:"VF",sup:"LTD Material, LLC",lc:"Sep 2024",f:{asm:0,cm:0,cons:1,eol:0},reason:"Last consumed in Sep 2024 at plant 8200, within May 2024 to April 2026; not end-of-life in Teamcenter."}),
+P({plant:"8200",m:"1174-943-01",d:"GOLD - PLATING MATERIAL 99% PURE",stock:5.055,ev:440426,route:"KEEP_FUTURE_DEMAND",bu:"Pending Review",xps:"Released - HVM (x & plnt)",kpu:"EPI",sup:"Technic Inc.",lc:"Jul 2025",f:{asm:0,cm:0,cons:1,eol:0},reason:"Last consumed in Jul 2025 at plant 8200, within May 2024 to April 2026; not end-of-life in Teamcenter."}),
+P({plant:"8200",m:"1240-730-01",d:"INSTL-GP 3HCL/3ETCH/5DEP/2DOP ES",stock:3,ev:337325,route:"REWORK",bu:"Rework",xps:"Pending Change (design)",kpu:"EPI",sup:"ICHOR SYSTEMS SINGAPORE PTE LTD",lc:"Mar 2025",price:"SGD 167,921.01 · EUR 112,456.70",proc:"F — bought in",lead:"56 days",f:{asm:1,priced:1,dom:1,tg:1,cm:0,cons:1,eol:0},
+ nComp:51,partPrice:"SGD 167,921.01",domTxt:"1213-418-01 is 47.3% of the part's standard price; next 1183-709-01 is 32.3%",wu:"Used directly in 44 other parts; 9 have demand at plant 8200",
+ reason:"Component 1213-418-01 is 47.3% of the part's standard price; used in 9 other parts that have demand at plant 8200.",
+ comps:[["1213-418-01",1,"79,502.74","79,502.74","47.3%",1],["1183-709-01",9,"6,018.85","54,169.65","32.3%",0],["1193-905-01",1,"7,951.69","7,951.69","4.7%",0],["1143-809-11",4,"1,649.35","6,597.40","3.9%",0],["1193-906-01",1,"5,585.90","5,585.90","3.3%",0]],
+ targets:[["1210-801-01",15,"All 3","67.4%",0],["1210-288-01",9,"All 3","67.3%",0],["1310-898-01",50,"All 3","64.8%",0],["1265-550-01",11,"All 3","58.8%",0],["1223-482-01",5,"All 3","58.3%",0],["1276-172-01",4,"All 3","56.0%",0],["1292-992-01",1,"1 of 3","54.4%",0],["1281-196-01",6,"All 3","54.2%",0],["1316-789-01",3,"All 3","47.5%",0]],
+ noDemand:["1300-337-01","1272-083-01"]})
+];
+PARTS.forEach(function(p){p.key=p.plant+"|"+p.m;p.status="OPEN";p.hist=[];var b=BUR[p.bu];p.buRoute=b||null;p.agree=b?(b===p.route):null;
+ var f=p.f;p.poss={REWORK:!!(f.asm&&f.priced&&f.dom&&f.tg),SELL_BACK_CM:!!f.cm,KEEP_FUTURE_DEMAND:!!(f.cons&&!f.eol),SCRAP:true};});
+var byKey={};PARTS.forEach(function(p){byKey[p.key]=p;});
+var S={route:"",plant:"",status:"",q:"",sort:"ev",dir:-1,part:"8200|1240-730-01",tab:null,targets:"with",months:12,decided:0};
+function $(id){return document.getElementById(id);}
+function fmt(n){return Number(n).toLocaleString("en-US",{maximumFractionDigits:3});}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];});}
+function chip(r,extra){return '<span class="chip r-'+r+'">'+LBL[r]+(extra||"")+'</span>';}
+function stat(s){var t={OPEN:"Open",ACCEPTED:"Accepted",CHANGED:"Changed",REJECTED:"Rejected"}[s];return '<span class="chip s-'+s+'">'+t+'</span>';}
+function agreeTxt(p){return p.agree===null?'<span class="nr">— no route label</span>':(p.agree?'<span class="ok">✓ agrees</span>':'<span class="fail">✕ differs</span>');}
+
+/* ---------- worklist ---------- */
+function renderWorklist(){
+ var k='<div class="card"><div class="l">Excess value at risk</div><div class="v">EUR '+fmt(TOT.ev)+'</div><div class="n">'+TOT.parts+' parts</div></div>';
+ ["REWORK","SELL_BACK_CM","KEEP_FUTURE_DEMAND","SCRAP"].forEach(function(r){k+='<button class="card'+(S.route===r?' sel':'')+'" data-route="'+r+'"><div class="l">'+chip(r)+'</div><div class="v">'+TOT.route[r][0]+'</div><div class="n">EUR '+fmt(TOT.route[r][1])+'</div></button>';});
+ k+='<div class="card"><div class="l">Reviewed</div><div class="v">'+S.decided+' of '+TOT.parts+'</div><div class="prog"><i style="width:'+(S.decided/TOT.parts*100)+'%"></i></div></div>';
+ $("wl-kpis").innerHTML=k;
+ var c="",max=TOT.route.SCRAP[1];
+ ["SCRAP","KEEP_FUTURE_DEMAND","REWORK","SELL_BACK_CM"].forEach(function(r){var dim=S.route&&S.route!==r?" dim":"";c+='<div class="row" data-route="'+r+'"><span>'+LBL[r]+'</span><div class="bar'+dim+'" style="width:'+Math.max(2,TOT.route[r][1]/max*100)+'%"></div><span class="num">'+fmt(TOT.route[r][1])+'</span></div>';});
+ $("wl-chart").innerHTML=c;
+ document.querySelectorAll("[data-route]").forEach(function(el){el.onclick=function(){S.route=S.route===el.dataset.route?"":el.dataset.route;$("f-route").value=S.route;renderWorklist();};});
+ var q=S.q.toLowerCase();
+ var rows=PARTS.filter(function(p){return (!S.plant||p.plant===S.plant)&&(!S.route||p.route===S.route)&&(!S.status||p.status===S.status)&&(!q||p.m.toLowerCase().indexOf(q)>=0||p.d.toLowerCase().indexOf(q)>=0);});
+ rows.sort(function(a,b){var x=S.sort==="m"?a.m.localeCompare(b.m):(a[S.sort]-b[S.sort]);return x*S.dir;});
+ $("wl-count").textContent=(S.plant||S.route||S.status||S.q)?rows.length+" shown":TOT.parts+" parts";
+ if(!rows.length){$("wl-table").innerHTML='<div class="card empty">No parts match these filters. Clear filters to see all 963 parts.<br><br><button class="btn btn-outline" id="clear">Clear filters</button></div>';$("clear").onclick=function(){S.route=S.plant=S.status=S.q="";$("f-plant").value=$("f-route").value=$("f-status").value=$("f-q").value="";renderWorklist();};return;}
+ var arrow=function(k){return S.sort===k?(S.dir<0?" ▼":" ▲"):"";};
+ var t='<table><thead><tr><th>Plant</th><th class="sort" data-sort="m">Part'+arrow("m")+'</th><th>Description</th><th class="num sort" data-sort="stock">Stock'+arrow("stock")+'</th><th class="num sort" data-sort="ev">Excess value EUR'+arrow("ev")+'</th><th>Recommended</th><th>Possible routes</th><th>BU label</th><th>Status</th></tr></thead><tbody>';
+ rows.forEach(function(p){var ps="";["REWORK","SELL_BACK_CM","KEEP_FUTURE_DEMAND","SCRAP"].forEach(function(r){ps+='<span class="'+(p.poss[r]?"y":"")+'" title="'+LBL[r]+'">'+SHORT[r]+'</span>';});
+  t+='<tr class="link" data-part="'+p.key+'" tabindex="0"><td>'+p.plant+'</td><td class="mono">'+p.m+'</td><td title="'+esc(p.d)+'">'+esc(p.d)+'</td><td class="num">'+fmt(p.stock)+'</td><td class="num">'+fmt(p.ev)+'</td><td>'+chip(p.route," · "+RULE[p.route])+'</td><td class="poss">'+ps+'</td><td>'+esc(p.bu)+' '+agreeTxt(p)+'</td><td>'+stat(p.status)+'</td></tr>';});
+ t+='</tbody></table><div class="sm" style="margin-top:8px">Showing the largest parts by excess value · RW Rework, SB Sell back to CM, KP Keep, SC Scrap</div>';
+ $("wl-table").innerHTML=t;
+ document.querySelectorAll("th[data-sort]").forEach(function(th){th.onclick=function(){var k=th.dataset.sort;if(S.sort===k)S.dir=-S.dir;else{S.sort=k;S.dir=k==="m"?1:-1;}renderWorklist();};});
+ bindRows();
+}
+function bindRows(){document.querySelectorAll("tr[data-part]").forEach(function(tr){var go=function(){openPart(tr.dataset.part);};tr.onclick=go;tr.onkeydown=function(e){if(e.key==="Enter")go();};});}
+$("f-plant").onchange=function(){S.plant=this.value;renderWorklist();};
+$("f-route").onchange=function(){S.route=this.value;renderWorklist();};
+$("f-status").onchange=function(){S.status=this.value;renderWorklist();};
+$("f-q").oninput=function(){S.q=this.value;renderWorklist();};
+
+/* ---------- part review ---------- */
+function openPart(key){S.part=key;S.tab=null;S.targets="with";S.months=12;if(location.hash==="#SCR-02")renderPart();else location.hash="SCR-02";}
+function checksFor(p){var f=p.f,out={};
+ var r1=!!f.asm,r2=r1&&!!f.priced,r3=r2&&!!f.dom,r4=r3&&!!f.tg;
+ function res(cond,prevOk){return prevOk===false?'<span class="nr">– Not reached</span>':(cond?'<span class="ok">✓ Pass</span>':'<span class="fail">✕ Fail</span>');}
+ var plant=p.plant;
+ out.REWORK=[[res(r1),"Description contains ASSY or INSTL","Description: "+p.d],
+  [res(r2,r1),"Direct components and the part's standard price are known",r1?(p.nComp?p.nComp+" direct components; standard price "+p.partPrice:"Direct components and standard price at plant "+plant+" found"):""],
+  [res(r3,r2),"One component clearly dominates the part's price (at least 40% and 1.4 times the next)",r2?(p.domTxt||""):""],
+  [res(r4,r3),"Another part uses that component and has demand",r3?(p.wu||""):""]];
+ out.SELL_BACK_CM=[[res(!!f.cm),"The part is on the CM price list",f.cm?"On the CM price list of 2025-11-04":"Not on the CM price list of 2025-11-04"]];
+ var k1=!!f.cons;
+ out.KEEP_FUTURE_DEMAND=[[res(k1),"Consumed in the 24 months May 2024 to April 2026 at this plant",p.lc?"Last consumed "+p.lc+" at plant "+plant:"No consumption recorded at plant "+plant],
+  [res(!f.eol,k1),"Not end-of-life in Teamcenter",k1?(f.eol?"On the Teamcenter end-of-life list":"Not on the Teamcenter end-of-life list"):""]];
+ var other=p.poss.REWORK?"Rework":(p.poss.SELL_BACK_CM?"Sell back to CM":(p.poss.KEEP_FUTURE_DEMAND?"Keep for future demand":null));
+ out.SCRAP=[[res(!other),"No other route applies",other?"Another route applies: "+other:"Rework, Sell back and Keep do not apply"]];
+ return out;}
+function passIcon(p,r){return p.poss[r]?" ✓":(r==="SCRAP"&&p.route==="SCRAP"?" ✓":" ✕");}
+function renderPart(){var p=byKey[S.part];if(!S.tab)S.tab=p.route;var ch=checksFor(p);
+ var ev="EUR "+fmt(p.ev);
+ var outc=[["REWORK",p.poss.REWORK?ev:"—",p.poss.REWORK?"Excess value kept, minus a rework cost that needs a supplier quote":"Rework does not apply"],
+  ["SELL_BACK_CM","—",p.f.cm?"Price-list price x stock: see Sell back":"Not on the CM price list"],
+  ["KEEP_FUTURE_DEMAND",ev,"Excess value held"],["SCRAP",ev,"Excess value written off"]];
+ var h='<div class="sm crumb"><button data-go="SCR-01">Worklist</button> / '+p.plant+' / '+p.m+'</div>';
+ h+='<div class="title"><h1 class="mono">'+p.m+'</h1><span class="sub">'+esc(p.d)+' · plant '+p.plant+'</span>'+stat(p.status)+'</div>';
+ h+='<div class="grid2"><div>';
+ h+='<div class="card rec"><div class="l">Recommendation (rules R2026.12-1)</div><div class="v">'+chip(p.route," · "+RULE[p.route])+'</div><p style="margin:6px 0">'+esc(p.reason)+'</p><div class="sm">BU label: '+esc(p.bu)+' — '+agreeTxt(p)+'</div></div>';
+ h+='<div class="outcomes">';outc.forEach(function(o){h+='<button class="card'+(o[0]===S.tab?' sel':'')+'" data-tab="'+o[0]+'"><div class="l">'+LBL[o[0]]+'</div><div class="v">'+o[1]+'</div><div class="n">'+o[2]+'</div></button>';});h+='</div>';
+ h+='<div class="card facts"><div><div class="l">Stock</div>'+fmt(p.stock)+'</div><div><div class="l">Excess value</div>'+ev+'</div><div><div class="l">Standard price</div>'+(p.price||"See material master")+'</div><div><div class="l">Procurement type</div>'+(p.proc||"—")+'</div>'+
+  '<div><div class="l">Demand 18 months</div>this plant 0 · all plants 0</div><div><div class="l">Last consumption</div>'+(p.lc?p.lc+" at "+p.plant:"None recorded")+'</div><div><div class="l">Cross-plant status</div>'+esc(p.xps)+'</div><div><div class="l">End-of-life</div>'+(p.f.eol?"Yes":"No")+'</div>'+
+  '<div><div class="l">KPU</div>'+esc(p.kpu)+'</div><div><div class="l">Supplier</div>'+esc(p.sup)+'</div><div><div class="l">Lead time</div>'+(p.lead||"—")+'</div><div><div class="l">Data dates</div>LE 2026-04-30 · master 2026-11-03</div></div>';
+ h+='<div class="tabs">';["REWORK","SELL_BACK_CM","KEEP_FUTURE_DEMAND","SCRAP"].forEach(function(r){h+='<button class="'+(S.tab===r?"on":"")+'" data-tab="'+r+'">'+LBL[r]+passIcon(p,r)+'</button>';});h+='</div>';
+ h+='<ul class="checks">';ch[S.tab].forEach(function(c){h+='<li>'+c[0]+' '+c[1]+(c[2]?' — <span class="sm">'+esc(c[2])+'</span>':'')+'</li>';});h+='</ul>';
+ h+=routeView(p);
+ h+='</div><div>'+decisionPanel(p)+'</div></div>';
+ $("pr-main").innerHTML=h;
+ document.querySelectorAll("#pr-main [data-tab]").forEach(function(b){b.onclick=function(){S.tab=b.dataset.tab;renderPart();};});
+ document.querySelectorAll("#pr-main [data-sw]").forEach(function(b){b.onclick=function(){var kv=b.dataset.sw.split(":");S[kv[0]]=kv[0]==="months"?+kv[1]:kv[1];renderPart();};});
+ bindNav();bindDecision(p);renderPanel("part");}
+function routeView(p){var h="";
+ if(S.tab==="REWORK"){
+  if(p.comps){h+='<h3>BOM explosion, level 2 (direct components) · BOM 2026-11-02</h3><table><tr><th>Component</th><th class="num">Qty</th><th class="num">Price SGD</th><th class="num">Value SGD</th><th class="num">Share of part price</th><th></th></tr>';
+   p.comps.forEach(function(c){h+='<tr'+(c[5]?' class="hl"':'')+'><td class="mono">'+c[0]+'</td><td class="num">'+c[1]+'</td><td class="num">'+c[2]+'</td><td class="num">'+c[3]+'</td><td class="num">'+c[4]+'</td><td>'+(c[5]?'<span class="chip r-REWORK">Significant</span>':'')+'</td></tr>';});
+   h+='<tr><td colspan="6" class="sm">Top 5 of '+p.nComp+' direct components</td></tr></table>';
+   h+='<h3>Where-used of 1213-418-01 <span class="switch"><button class="'+(S.targets==="with"?"on":"")+'" data-sw="targets:with">With demand ('+p.targets.length+')</button><button class="'+(S.targets==="all"?"on":"")+'" data-sw="targets:all">All (44)</button></span></h3>';
+   h+='<table><tr><th>Target part</th><th class="num">Demand 18 months ('+p.plant+')</th><th>Covers our stock of '+p.stock+'</th><th class="num">Share of target price</th><th>Reviewed before</th></tr>';
+   p.targets.forEach(function(t){h+='<tr'+(t[4]?' class="hl"':'')+'><td class="mono">'+t[0]+'</td><td class="num">'+t[1]+'</td><td>'+t[2]+'</td><td class="num">'+t[3]+'</td><td>'+(t[4]?'<span class="chip s-ACCEPTED">✓ Reviewed before</span>':'—')+'</td></tr>';});
+   if(S.targets==="all")p.noDemand.forEach(function(m){h+='<tr><td class="mono">'+m+'</td><td class="num">0</td><td>No demand</td><td class="num">—</td><td>—</td></tr>';});
+   h+='</table>'+(S.targets==="all"?'<div class="sm">Showing the parts named in the review; 44 parts use the component.</div>':'')+'<div class="sm">Supply and demand 2026-05-01 · rework list 2026-04-22</div>';}
+  else if(p.poss.REWORK){h+='<div class="card">'+esc(p.reason)+'</div>';}
+  else h+='<div class="card empty">No rework option for this part.</div>';}
+ if(S.tab==="SELL_BACK_CM"){h+='<div class="card empty">Not on the CM price list. The ME or buyer can still ask the CM.</div>';}
+ if(S.tab==="KEEP_FUTURE_DEMAND"){var rows=(p.mb51||[]).filter(function(r){return S.months===24||["Jun 2025","Jul 2025","Aug 2025","Sep 2025","Oct 2025","Nov 2025","Dec 2025","Jan 2026","Feb 2026","Mar 2026","Apr 2026","May 2026"].indexOf(r[0])>=0;});
+  h+='<h3>Goods movements (MB51) · extract 2026-05-25 <span class="switch"><button class="'+(S.months===12?"on":"")+'" data-sw="months:12">12 months</button><button class="'+(S.months===24?"on":"")+'" data-sw="months:24">24 months</button></span></h3>';
+  if(!p.mb51)h+='<div class="card empty">No goods-movement extract for this part.</div>';
+  else if(!rows.length)h+='<div class="card empty">No goods issues in the last '+S.months+' months.</div>';
+  else{var a=0,b=0;h+='<table><tr><th>Month</th><th class="num">This plant '+p.plant+'</th><th class="num">Other plants</th></tr>';rows.forEach(function(r){a+=r[1];b+=r[2];h+='<tr><td>'+r[0]+'</td><td class="num">'+r[1]+'</td><td class="num">'+r[2]+'</td></tr>';});h+='<tr><td><b>Total</b></td><td class="num"><b>'+a+'</b></td><td class="num"><b>'+b+'</b></td></tr></table>';}
+  h+='<div class="sm" style="margin-top:6px">Last consumption: '+(p.lc||"none recorded")+' · demand 18 months: 0 here, 0 all plants · months of stock at the recent rate: no consumption in the last 12 months</div>';}
+ if(S.tab==="SCRAP"){if(p.scrap){h+='<table><tr><th>Request</th><th>Plant</th><th>Created</th><th class="num">Qty</th><th>Status</th><th class="num">Request value EUR</th></tr>';p.scrap.forEach(function(s){h+='<tr><td class="mono">'+s[0]+'</td><td>'+s[1]+'</td><td>'+s[2]+'</td><td class="num">'+s[3]+'</td><td><span class="chip s-warn">'+s[4]+'</span></td><td class="num">'+s[5]+'</td></tr>';});h+='</table>';}
+  else h+='<div class="card empty">No earlier scrap requests for this part.</div>';
+  h+='<div class="sm" style="margin-top:6px">Written off if scrapped: EUR '+fmt(p.ev)+' · scrap history 2026-05-25</div>';}
+ return h;}
+function decisionPanel(p){var opts="";["REWORK","SELL_BACK_CM","SELL_BACK_VENDOR","KEEP_FUTURE_DEMAND","SCRAP"].forEach(function(r){if(r!==p.route)opts+='<option value="'+r+'">'+LBL[r]+'</option>';});
+ var tg=(p.targets||[]).map(function(t){return '<option>'+t[0]+'</option>';}).join("");
+ var h='<div class="card decision"><b>Your decision</b><div class="radio"><label><input type="radio" name="dec" value="ACCEPTED" checked> Accept</label><label><input type="radio" name="dec" value="MODIFIED"> Change</label><label><input type="radio" name="dec" value="REJECTED"> Reject</label></div>';
+ h+='<div class="fld" id="d-route" style="display:none"><label for="d-route-s">New route</label><select id="d-route-s">'+opts+'</select></div>';
+ if(tg)h+='<div class="fld" id="d-target"><label for="d-target-s">Rework target (targets with demand)</label><select id="d-target-s">'+tg+'</select></div>';
+ h+='<div class="fld"><label for="d-comment">Comment (required to change or reject) · <span id="d-count">0</span> / 2000</label><textarea id="d-comment" rows="3" maxlength="2000" placeholder="Add a comment"></textarea><span class="err" id="d-err"></span></div>';
+ h+='<button class="btn btn-primary" id="d-save">Record decision</button><h3>Decision history</h3>';
+ h+=p.hist.length?'<ul class="hist">'+p.hist.map(function(x){return '<li>'+x+'</li>';}).join("")+'</ul>':'<div class="sm">No decisions yet for this part.</div>';
+ return h+'</div>';}
+function bindDecision(p){var radios=document.querySelectorAll('input[name=dec]');
+ function upd(){var v=document.querySelector('input[name=dec]:checked').value;$("d-route").style.display=v==="MODIFIED"?"flex":"none";var t=$("d-target");if(t)t.style.display=(v==="ACCEPTED"&&p.route==="REWORK")||(v==="MODIFIED"&&$("d-route-s").value==="REWORK")?"flex":"none";}
+ radios.forEach(function(r){r.onchange=upd;});$("d-route-s").onchange=upd;upd();
+ $("d-comment").oninput=function(){$("d-count").textContent=this.value.length;$("d-err").textContent="";};
+ $("d-save").onclick=function(){var v=document.querySelector('input[name=dec]:checked').value,c=$("d-comment").value.trim();
+  if(v!=="ACCEPTED"&&!c){$("d-err").textContent="A comment is required when you change or reject the recommendation";return;}
+  var fin=v==="ACCEPTED"?p.route:(v==="MODIFIED"?$("d-route-s").value:null);
+  var tgt=$("d-target")&&$("d-target").style.display!=="none"?$("d-target-s").value:null;
+  var n=String(++S.seq).padStart(6,"0");if(p.status==="OPEN")S.decided++;
+  p.status={ACCEPTED:"ACCEPTED",MODIFIED:"CHANGED",REJECTED:"REJECTED"}[v];
+  p.hist.unshift('<b>'+{ACCEPTED:"Accepted",MODIFIED:"Changed",REJECTED:"Rejected"}[v]+(fin?" · "+LBL[fin]:"")+'</b>'+(tgt?" into "+tgt:"")+(c?' — "'+esc(c)+'"':"")+' · EO-'+n+' · just now');
+  var t=$("toast");t.style.display="block";setTimeout(function(){t.style.display="none";},2200);renderPart();};}
+S.seq=0;
+
+/* ---------- progress ---------- */
+function renderProgress(){var pl=$("p-plant").value;
+ var lab=pl==="8200"?[146,433]:(pl==="2900"?[136,177]:[TOT.agree,TOT.labelled]);
+ var parts=pl==="8200"?729:(pl==="2900"?234:963);
+ var dec=PARTS.filter(function(p){return (!pl||p.plant===pl)&&p.status!=="OPEN";});
+ var cnt=function(s){return dec.filter(function(p){return p.status===s;}).length;};
+ var h='<div class="kpis" style="grid-template-columns:1.4fr repeat(5,1fr)"><div class="card"><div class="l">Reviewed</div><div class="v">'+dec.length+' of '+parts+'</div><div class="prog"><i style="width:'+(dec.length/parts*100)+'%"></i></div>'+(dec.length?'':'<div class="n">No parts reviewed yet.</div>')+'</div>';
+ h+='<div class="card"><div class="l">Open</div><div class="v">'+(parts-dec.length)+'</div></div><div class="card"><div class="l">Accepted</div><div class="v">'+cnt("ACCEPTED")+'</div></div><div class="card"><div class="l">Changed</div><div class="v">'+cnt("CHANGED")+'</div></div><div class="card"><div class="l">Rejected</div><div class="v">'+cnt("REJECTED")+'</div></div>';
+ h+='<div class="card"><div class="l">Agreement with BU label</div><div class="v">'+lab[0]+' of '+lab[1]+'</div><div class="n">'+(lab[0]/lab[1]*100).toFixed(1)+'%</div></div></div>';
+ var diff=PARTS.filter(function(p){return p.agree===false&&(!pl||p.plant===pl);});
+ h+='<div class="grid2"><div><h3>Recommendation differs from BU label'+(pl?"":" (328 parts)")+'</h3><table><thead><tr><th>Plant</th><th>Part</th><th>Description</th><th class="num">Excess value EUR</th><th>Recommended</th><th>BU label</th><th>Status</th></tr></thead><tbody>';
+ if(!diff.length)h+='<tr><td colspan="7" class="empty">No differing parts among the largest parts at this plant.</td></tr>';
+ diff.forEach(function(p){h+='<tr class="link" data-part="'+p.key+'" tabindex="0"><td>'+p.plant+'</td><td class="mono">'+p.m+'</td><td>'+esc(p.d)+'</td><td class="num">'+fmt(p.ev)+'</td><td>'+chip(p.route)+'</td><td>'+esc(p.bu)+'</td><td>'+stat(p.status)+'</td></tr>';});
+ h+='</tbody></table></div><div><h3>Excess value by route</h3><table><tr><th>Route</th><th class="num">Parts</th><th class="num">EUR</th><th class="num">Reviewed</th></tr>';
+ var R=pl==="2900"?{KEEP_FUTURE_DEMAND:[15,674182],SCRAP:[219,10496892],REWORK:[0,0],SELL_BACK_CM:[0,0]}:(pl==="8200"?{REWORK:[16,1877786],SELL_BACK_CM:[30,1371405],KEEP_FUTURE_DEMAND:[354,15157933],SCRAP:[329,13878551]}:TOT.route);
+ ["REWORK","SELL_BACK_CM","KEEP_FUTURE_DEMAND","SCRAP"].forEach(function(r){h+='<tr><td>'+chip(r)+'</td><td class="num">'+R[r][0]+'</td><td class="num">'+fmt(R[r][1])+'</td><td class="num">'+dec.filter(function(p){return p.route===r;}).length+'</td></tr>';});
+ var fr=dec.filter(function(p){return p.status!=="ACCEPTED";}).length;
+ h+='</table><h3>ME decision differs</h3><div class="card facts" style="grid-template-columns:1fr 1fr"><div><div class="l">from recommendation</div>'+fr+'</div><div><div class="l">from BU label</div>'+dec.filter(function(p){return p.status==="ACCEPTED"?p.agree===false:p.buRoute!==null;}).length+'</div></div></div></div>';
+ $("p-body").innerHTML=h;bindRows();renderPanel("pop");}
+$("p-plant").onchange=renderProgress;
+
+/* ---------- assistant panel ---------- */
+var ANS={
+ "How much excess value is recommended for Scrap at plant 2900?":'At plant 2900, <b>219 parts</b> with <b>EUR 10,496,892</b> excess value are recommended for Scrap. The other 15 parts at 2900 are recommended for Keep (EUR 674,182).<div class="s">Sources: gold_eo.fact_worklist — LE report 2026-04-30</div>',
+ "Which parts disagree with the BU label?":'<b>328</b> of the 610 parts with a BU label disagree with the recommendation. Largest by excess value:<table><tr><th>Part</th><th>BU label</th><th>Recommended</th><th class="num">EUR</th></tr><tr><td class="mono">1089-829-06</td><td>Opportunity for Future Demand</td><td>Scrap</td><td class="num">1,004,814</td></tr><tr><td class="mono">1239-158-01</td><td>Sell to CM</td><td>Scrap</td><td class="num">594,146</td></tr><tr><td class="mono">1253-174-01</td><td>Opportunity for Future Demand</td><td>Rework</td><td class="num">462,060</td></tr></table><div class="s">Sources: gold_eo.fact_worklist — LE report 2026-04-30</div>',
+ "How many parts are still open?":function(){return '<b>'+(963-S.decided)+'</b> of 963 parts are open; '+S.decided+' reviewed.<div class="s">Sources: audit.disposition_decision — now; gold_eo.fact_worklist — LE report 2026-04-30</div>';},
+ "8200|1240-730-01|Why not Sell back?":'1240-730-01 is <b>not on the CM price list</b> of 2025-11-04, so Sell back to CM does not apply. The recommendation is <b>Rework (R1)</b>: component 1213-418-01 is 47.3% of the part\'s standard price, and 9 other parts with demand at plant 8200 use it.<div class="s">Sources: gold_eo.fact_route_check — CM price list 2025-11-04, BOM 2026-11-02, supply and demand 2026-05-01</div>',
+ "8200|1240-730-01|Which rework targets cover all our stock?":'8 of the 9 targets with demand cover all 3 units: 1210-801-01 (15), 1210-288-01 (9), 1310-898-01 (50), 1265-550-01 (11), 1223-482-01 (5), 1276-172-01 (4), 1281-196-01 (6), 1316-789-01 (3). 1292-992-01 covers 1 of 3.<div class="s">Sources: gold_eo.fact_rework_target — supply and demand 2026-05-01, BOM 2026-11-02</div>',
+ "8200|1240-730-01|Why is this component the significant one?":'1213-418-01 is 47.3% of the part\'s standard price (SGD 79,502.74 of SGD 167,921.01). The next component, 1183-709-01, is 32.3%. The rule needs at least 40% and 1.4 times the next: 47.3 / 32.3 = 1.46.<div class="s">Sources: gold_eo.fact_bom_component — BOM 2026-11-02, material master 2026-11-03</div>',
+ "8200|1240-730-01|Which targets were reviewed before?":'None. Engineers have not paired 1240-730-01 with a new part in the rework list.<div class="s">Sources: gold_eo.fact_rework_target — rework list 2026-04-22</div>',
+ "8200|1300-337-01|Which rework targets cover all our stock?":'4 targets cover all 7 units: <b>1210-288-01</b> (demand 9, reviewed before), <b>1265-550-01</b> (11, reviewed before), 1210-801-01 (15) and 1310-898-01 (50). Partly: 1281-196-01 6 of 7, 1223-482-01 5 of 7, 1276-172-01 4 of 7, 1316-789-01 3 of 7, 1292-992-01 1 of 7.<div class="s">Sources: gold_eo.fact_rework_target — supply and demand 2026-05-01, rework list 2026-04-22</div>',
+ "8200|1300-337-01|Which targets were reviewed before?":'Five targets were paired with 1300-337-01 in the rework list, and all have demand at plant 8200: 1210-288-01 (9), 1265-550-01 (11), 1223-482-01 (5), 1281-196-01 (6), 1316-789-01 (3).<div class="s">Sources: gold_eo.fact_rework_target — rework list 2026-04-22, supply and demand 2026-05-01</div>',
+ "8200|1300-337-01|Why not Sell back?":'1300-337-01 is <b>not on the CM price list</b> of 2025-11-04. The recommendation is <b>Rework (R1)</b>: component 1213-418-01 is 55.1% of the part\'s standard price, and 9 other parts with demand at plant 8200 use it.<div class="s">Sources: gold_eo.fact_route_check — CM price list 2025-11-04, BOM 2026-11-02</div>',
+ "8200|1300-337-01|Why is this component the significant one?":'1213-418-01 is 55.1% of the part\'s standard price; the next component, 1183-709-01, is 20.9%. That meets the rule of at least 40% and 1.4 times the next.<div class="s">Sources: gold_eo.fact_bom_component — BOM 2026-11-02</div>'
+};
+var SUG={REWORK:["Which rework targets cover all our stock?","Why is this component the significant one?","Which targets were reviewed before?","Why not Sell back?"],
+ SELL_BACK_CM:["What does the CM price list say for this part?","Why not Rework?","When was this part last consumed?","Was this part scrapped before?"],
+ KEEP_FUTURE_DEMAND:["When was this part last consumed, here and at other plants?","How long would our stock last at the recent rate?","Why not Sell back?","Why not Rework?"],
+ SCRAP:["Why does no other route apply?","Was this part scrapped before?","How much is written off?","Why not Keep?"],
+ POP:["How much excess value is recommended for Scrap at plant 2900?","Which parts disagree with the BU label?","How many parts are still open?"]};
+var CHAT=[];
+function renderPanel(kind){var p=byKey[S.part];var screen=kind==="part"?document.querySelector('#SCR-02 .side'):document.querySelector('.screen.on .side');if(!screen)return;
+ var sug=kind==="part"?SUG[p.route]:SUG.POP;
+ var h='<b>Part assistant</b><span class="sm">'+(kind==="part"?"Answers from the PoC data. The decision is yours.":"Ask about the parts in scope.")+'</span><div class="sugg">';
+ sug.forEach(function(q){h+='<button data-q="'+esc(q)+'">'+esc(q)+'</button>';});h+='</div><div class="msgs">';
+ CHAT.forEach(function(m){h+='<div class="msg '+m.r+'">'+m.t+(m.c&&kind==="part"?'<div><button class="btn btn-ghost" data-use="'+esc(m.c)+'">Use as comment</button></div>':'')+'</div>';});
+ h+='</div><div class="ask"><input id="ask-in-'+kind+'" placeholder="Ask a question" aria-label="Ask a question"><button class="btn btn-primary" id="ask-btn-'+kind+'">Ask</button></div>';
+ screen.innerHTML=h;
+ screen.querySelectorAll("[data-q]").forEach(function(b){b.onclick=function(){ask(b.dataset.q,kind);};});
+ screen.querySelectorAll("[data-use]").forEach(function(b){b.onclick=function(){var c=$("d-comment");if(c){c.value=b.dataset.use;c.dispatchEvent(new Event("input"));c.focus();}};});
+ $("ask-btn-"+kind).onclick=function(){var v=$("ask-in-"+kind).value.trim();if(v)ask(v,kind);};
+ var ms=screen.querySelector(".msgs");ms.scrollTop=ms.scrollHeight;}
+function ask(q,kind){var p=byKey[S.part];var key=kind==="part"?p.key+"|"+q:q;var a=ANS[key]!==undefined?ANS[key]:ANS[q];
+ if(typeof a==="function")a=a();
+ CHAT.push({r:"q",t:esc(q)});
+ if(a){var comment=null;if(kind==="part"&&/cover all our stock/.test(q)&&p.targets){var t=p.targets[0];comment="Rework into "+t[0]+": demand "+t[1]+" covers our "+p.stock+" units.";}
+  CHAT.push({r:"a",t:a,c:comment});}
+ else CHAT.push({r:"a",t:'I could not find that in the PoC data for '+(kind==="part"?p.m:"the parts in scope")+'. Try one of the suggested questions.<div class="s">Sources: none</div>'});
+ renderPanel(kind);}
+
+/* ---------- routing ---------- */
+function bindNav(){document.querySelectorAll("[data-go]").forEach(function(b){b.onclick=function(){location.hash=b.dataset.go;};});}
+function show(){var id=(location.hash||"#SCR-01").slice(1);if(["SCR-01","SCR-02","SCR-03"].indexOf(id)<0)id="SCR-01";
+ document.querySelectorAll(".screen").forEach(function(s){s.classList.toggle("on",s.dataset.screen===id);});
+ document.querySelectorAll("nav button").forEach(function(b){b.classList.toggle("on",b.dataset.go===(id==="SCR-02"?"SCR-01":id));});
+ if(id==="SCR-01"){renderWorklist();renderPanel("pop");}
+ if(id==="SCR-02")renderPart();
+ if(id==="SCR-03")renderProgress();
+ window.scrollTo(0,0);}
+window.addEventListener("hashchange",show);
+bindNav();show();
+})();
+</script>
+</body>
+</html>
