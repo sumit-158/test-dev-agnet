@@ -4,7 +4,7 @@
 |---|---|
 | Document | TSD-EO-DISPOSITION-POC |
 | Version | 1.0 |
-| Status | Draft |
+| Status | Approved |
 | Source PRD(s) | PRD-001 v3.1 (Addendum A, PoC scope, 2026-12-02) |
 | Approved by / date | Sumit / 22-12-2026 |
 | Planner model | databricks-claude-sonnet-5-5 |
