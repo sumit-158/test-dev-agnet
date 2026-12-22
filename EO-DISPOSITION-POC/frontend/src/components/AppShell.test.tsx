@@ -110,7 +110,9 @@ test("edge: only the open tab is marked as the current page", async () => {
   fireEvent.click(progress);
   expect(worklist.getAttribute("aria-current")).toBeNull();
   expect(progress.getAttribute("aria-current")).toBe("page");
-  expect(within(screen.getByRole("main")).getByText("Progress")).toBeTruthy();
+  expect(
+    within(screen.getByRole("main")).getByRole("heading", { name: "Review progress" }),
+  ).toBeTruthy();
 });
 
 test("edge: a part address opens the part review", async () => {

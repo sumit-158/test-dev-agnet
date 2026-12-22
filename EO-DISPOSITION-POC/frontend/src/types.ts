@@ -251,6 +251,40 @@ export interface DecisionHistory {
   items: DecisionHistoryItem[];
 }
 
+/** Why a part is in the list of differences. */
+export type DifferenceKind =
+  | "RECOMMENDATION_DIFFERS_FROM_BU"
+  | "ME_CHANGED_OR_REJECTED"
+  | "ME_DIFFERS_FROM_BU";
+
+/** One part of API-08 that differs. `final_route` is null for an open and for a rejected part. */
+export interface DifferenceItem {
+  plant: string;
+  material: string;
+  material_desc: string | null;
+  excess_value_eur: number;
+  recommended_route: Route;
+  bu_disposition: string | null;
+  review_status: ReviewStatus;
+  final_route: ChoiceRoute | null;
+  kinds: DifferenceKind[];
+}
+
+/** Answer of API-08. `differences_total` also counts the parts behind the limit. */
+export interface Progress {
+  parts_total: number;
+  reviewed: number;
+  open: number;
+  accepted: number;
+  changed: number;
+  rejected: number;
+  /** `share` is null when no part has a decided BU label. */
+  agreement: { parts_with_bu_label: number; parts_agree: number; share: number | null };
+  excess_by_route: { route: Route; parts: number; excess_eur: number; reviewed_parts: number }[];
+  differences_total: number;
+  differences: DifferenceItem[];
+}
+
 export const NOT_AVAILABLE = "n/a";
 const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
 

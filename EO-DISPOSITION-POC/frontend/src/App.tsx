@@ -6,6 +6,7 @@ import { AccessDenied } from "./components/AccessDenied";
 import { AppShell } from "./components/AppShell";
 import { Skeleton } from "./components/Skeleton";
 import { PartReviewPage } from "./pages/PartReviewPage";
+import { ProgressPage } from "./pages/ProgressPage";
 import { WorklistPage } from "./pages/WorklistPage";
 import type { Me } from "./types";
 
@@ -16,10 +17,6 @@ type UserState =
 
 // Opts in to the behaviour of react-router 7, which also keeps its upgrade warnings out of the log.
 const ROUTER_FUTURE = { v7_startTransition: true, v7_relativeSplatPath: true };
-
-function Placeholder({ title }: { title: string }) {
-  return <h1 className="text-2xl font-semibold">{title}</h1>;
-}
 
 /** Entry of the app: finds out who the user is, then shows the screens or the reason why not. */
 export function App() {
@@ -72,7 +69,7 @@ export function App() {
         <Routes>
           <Route path="/" element={<WorklistPage />} />
           <Route path="/parts/:plant/:material" element={<PartReviewPage me={user.me} />} />
-          <Route path="/progress" element={<Placeholder title="Progress" />} />
+          <Route path="/progress" element={<ProgressPage />} />
         </Routes>
       </AppShell>
     </BrowserRouter>
