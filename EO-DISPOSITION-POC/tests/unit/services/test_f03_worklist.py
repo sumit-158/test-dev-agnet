@@ -477,7 +477,7 @@ def test_f03_edge_reload_only_for_get_and_head(site, method):
 
 
 @pytest.mark.parametrize(
-    "path", ["/api", "/api/", "/api/unknown", "/api/parts/8200/1300-337-01/x", "//api/unknown"]
+    "path", ["/api", "/api/", "/api/unknown", "/api/other/8200/1300-337-01/x", "//api/unknown"]
 )
 def test_f03_edge_reload_never_for_unknown_api(site, path):
     # A full address, because a path that starts with // would be read as a host name.

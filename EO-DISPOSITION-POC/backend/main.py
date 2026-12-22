@@ -10,7 +10,7 @@ from starlette.responses import FileResponse, Response
 from starlette.types import Scope
 
 from backend.config import get_settings
-from backend.routers import me, worklist
+from backend.routers import me, parts, worklist
 
 STATIC_DIR = Path(__file__).parent / "static"
 
@@ -56,6 +56,7 @@ def create_app() -> FastAPI:
     app = FastAPI(title="Risk Inventory Disposition Intelligence Platform")
     app.include_router(me.router)
     app.include_router(worklist.router)
+    app.include_router(parts.router)
     # Mounted last: "/" matches every path that no router has taken.
     if STATIC_DIR.is_dir():
         app.mount("/", FrontendFiles(directory=STATIC_DIR, html=True))
